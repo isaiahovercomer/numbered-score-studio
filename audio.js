@@ -2,6 +2,16 @@ import {arrange} from './music.js';
 let manifest, context;
 const buffers = new Map(),
   peaks = new Map();
+export async function loadSamples(urls, load, progress, concurrency = 4) {
+  let next = 0;
+  await Promise.all(Array.from({length: Math.min(concurrency, urls.length)}, async () => {
+    while (next < urls.length) {
+      const url = urls[next++];
+      await load(url);
+      progress();
+    }
+  }));
+}
 export async function renderAudio(score, mode, mix, preview, onProgress) {
   const {ev, seconds} = arrange(score, mode, mix, preview);
   if (!ev.length) throw Error('所有聲部都已靜音。');
@@ -29,14 +39,13 @@ export async function renderAudio(score, mode, mix, preview, onProgress) {
     })
   );
   let done = 0;
-  for (const [url] of needed) {
+  await loadSamples([...needed.keys()], async url => {
     if (!buffers.has(url)) {
       const response = await fetch(url);
       if (!response.ok) throw Error('音色下載失敗，請稍後重試。');
       buffers.set(url, await context.decodeAudioData(await response.arrayBuffer()));
     }
-    onProgress(5 + (20 * ++done) / needed.size, '正在準備樂器音色…');
-  }
+  }, () => onProgress(5 + (20 * ++done) / needed.size, '正在準備樂器音色…'));
   const sr = 44100,
     offline = new OfflineAudioContext(2, Math.ceil(seconds * sr), sr);
   const master = offline.createGain();

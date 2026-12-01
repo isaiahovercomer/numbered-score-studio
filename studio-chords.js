@@ -60,6 +60,9 @@ export function connectChords({getScore, installScore, status, download, chordSt
       if (!Number.isFinite(offset) || offset < 0) throw Error('請填入正確錄音起點。');
       if (s.key !== $('sourceKey').value || s.bpm !== Number($('sourceBpm').value))
         throw Error('請先將樂譜調性及 BPM 設為與錄音一致。');
+      if (!chordState.timeline.length) throw Error('請先分析錄音和弦。');
+      if (Object.values(s.sections).flat().some(b => b.chord || b.chordChanges?.length) &&
+          !confirm('套用會取代既有和弦，確定繼續嗎？可先取消並下載 JSON 備份。')) return;
       let at = 0;
       for (const bars of Object.values(s.sections))
         for (const b of bars) {

@@ -50,11 +50,12 @@ function recordingError(error) {
 }
 
 // chordState.timeline：估計出的和弦時間表，與 studio-chords.js 共用。
-export function connectAnalysis({installScore, status, lock, isBusy, chordState}) {
+export function connectAnalysis({installScore, confirmReplacement, status, lock, isBusy, chordState, onTranscribed}) {
   let audioFile,
     sourceUrl,
     durationInvalid = false,
     analysisWorker,
+    analyzing = false,
     generation = 0;
   for (const mode of ['Audio', 'Image', 'Data'])
     $('tab' + mode).onclick = () => {
@@ -64,6 +65,11 @@ export function connectAnalysis({installScore, status, lock, isBusy, chordState}
       }
     };
   $('audioFile').onchange = e => {
+    generation++;
+    if (analyzing) { analysisWorker?.terminate(); done(); }
+    chordState.timeline = [];
+    $('chordTimeline').textContent = '';
+    $('chordResults').hidden = true;
     audioFile = e.target.files[0];
     durationInvalid = false;
     $('analyze').disabled = true;
@@ -98,6 +104,7 @@ export function connectAnalysis({installScore, status, lock, isBusy, chordState}
     $('analyze').textContent = $('analysisMode').value === 'chords' ? '估計伴奏和弦' : '辨識旋律';
   };
   const done = () => {
+    analyzing = false;
     lock(false);
     $('analyze').disabled = !audioFile || durationInvalid;
     $('cancelAnalysis').hidden = true;
@@ -114,6 +121,7 @@ export function connectAnalysis({installScore, status, lock, isBusy, chordState}
     if (!audioFile || durationInvalid || isBusy()) return;
     const operation = ++generation;
     try {
+      analyzing = true;
       lock(true);
       $('cancelAnalysis').hidden = false;
       $('cancelAnalysis').disabled = false;
@@ -135,6 +143,7 @@ export function connectAnalysis({installScore, status, lock, isBusy, chordState}
         done();
       };
       analysisWorker.onmessage = ({data}) => {
+        if (operation !== generation) return;
         if (data.progress !== undefined) {
           $('analysisProgress').value = data.progress * 100;
           return;
@@ -150,7 +159,12 @@ export function connectAnalysis({installScore, status, lock, isBusy, chordState}
             $('analysisStatus').textContent = '和弦估計完成，尚未覆蓋樂譜。請確認起點、速度及調性後套用。';
           } else {
             const s = fromTranscription(data.result);
+            if (confirmReplacement && !confirmReplacement()) {
+              $('analysisStatus').textContent = '已取消載入，原樂譜保留。';
+              return;
+            }
             installScore(s);
+            onTranscribed?.(data.result);
             $('mode').value = 'melody';
             $('analysisStatus').textContent = '旋律校對稿已載入。請先試聽，校正長音、休止與弱起，再加入歌詞。';
             status('單音辨識完成，請逐小節核對。');
@@ -184,3 +198,4 @@ export function connectAnalysis({installScore, status, lock, isBusy, chordState}
     }
   };
 }
+

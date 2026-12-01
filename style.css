@@ -7,3 +7,106 @@
 .mix-panel .word-options{border-top-color:#466050}.mix-panel .word-options summary,.mix-panel .word-options label{color:#e5efdf}
 
 .lyric-diag{color:#a33b2c}.lyric-diag:empty{display:none}
+
+
+.project-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; align-items: end; }
+.project-tools button { min-height: 40px; }
+.project-tools label { min-width: 0; max-width: 100%; }
+.project-tools select { max-width: 100%; width: 260px; min-height: 40px; }
+.project-tools p { flex-basis: 100%; margin: 0; overflow-wrap: anywhere; }
+
+/* 明暗對比導覽：透明視窗透出目前介紹的原始控制項。 */
+.feature-tour {
+  position: fixed; inset: 0; width: 100vw; height: 100dvh;
+  max-width: none; max-height: none; margin: 0; padding: 0;
+  border: 0; background: transparent; overflow: hidden; color: #122639;
+}
+.feature-tour::backdrop { background: transparent; }
+.feature-tour.no-spot { background: rgba(6, 17, 29, .82); }
+.tour-spot {
+  position: fixed; border-radius: 10px; pointer-events: none;
+  box-shadow: 0 0 0 9999px rgba(6, 17, 29, .82);
+  outline: 3px solid #8ff3dc; outline-offset: 1px;
+}
+.tour-card {
+  position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+  width: min(480px, calc(100% - 32px)); max-height: 55dvh; overflow: auto;
+  padding: 22px; box-sizing: border-box; border-radius: 16px;
+  background: #fffdf7; box-shadow: 0 12px 44px #0007; border: 1px solid #d9e5df;
+}
+.tour-progress { color: #356354; font-size: 13px; font-weight: 700; margin: 0 0 8px; }
+.tour-card h2 { color: #122639; font-size: 21px; line-height: 1.4; margin: 0 0 10px; }
+.tour-card #tourText { color: #334b59; line-height: 1.7; margin: 0 0 18px; }
+.tour-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.tour-actions button {
+  min-height: 44px; border: 1px solid #b6c9c2; border-radius: 8px;
+  color: #173a31; background: #fff; padding: 10px 12px; font: inherit; cursor: pointer;
+}
+.tour-actions #tourNext { margin-left: auto; color: #fff; background: #175f50; border-color: #175f50; }
+.tour-actions button:focus-visible { outline: 3px solid #1177c2; outline-offset: 3px; }
+.tour-actions button:disabled { opacity: .4; cursor: default; }
+#showTutorial { min-height: 44px; }
+@media (max-width: 600px) {
+  .top { flex-wrap: wrap; gap: 8px; }
+  .tour-card { bottom: 12px; padding: 18px; }
+  .tour-card h2 { font-size: 19px; }
+  .tour-actions button { font-size: 14px; padding: 10px; }
+}
+
+.app-tools { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; padding:14px 18px;
+  background:#f9fcfb; border:1px solid #c8dcd6; border-radius:14px; margin:0 0 18px; }
+.app-tools strong { color:#194a40; }
+.app-tools p { font-size:14px; line-height:1.5; margin:0; }
+.app-tools .app-help { flex-basis:100%; color:#465d69; }
+.app-tools button { margin-left:auto; min-height:44px; }
+.mobile-nav { display:none; }
+@media (max-width:720px) {
+  body { padding-bottom:calc(72px + env(safe-area-inset-bottom)); }
+  .mobile-nav { display:flex; position:fixed; z-index:12; inset:auto 0 0; gap:5px;
+    padding:6px max(10px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom))
+    max(10px,env(safe-area-inset-left)); background:#122639; box-shadow:0 -2px 14px #12263928; }
+  .mobile-nav a { flex:1; display:flex; align-items:center; justify-content:center; gap:6px; min-height:44px;
+    border-radius:8px; color:#ebf6f2; text-decoration:none; font-weight:700; }
+  .mobile-nav small { font-size:11px; }
+  .mobile-nav a[aria-current] { background:#c9f2e3; color:#133b32; }
+  .workspace > .panel { scroll-margin-top:8px; }
+  .intro { padding:20px 2px 14px; }
+  .app-tools { padding:12px; }
+  .measure input { font-size:16px; }
+}
+.bar-listen { margin:12px 0 4px; }
+.bar-listen summary { font-weight:700; min-height:40px; cursor:pointer; }
+.bar-listen p,.bar-feedback { font-size:14px; line-height:1.5; color:#425c69; }
+.bar-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.bar-feedback { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.bar-feedback button { flex:none; min-height:40px; }
+.measure .bar-number { padding:0; min-height:40px; color:#175c51; background:#e5f4ed; font-size:13px; }
+.measure,.measure-labels { grid-template-columns:40px minmax(48px,1fr) minmax(0,2fr) 36px; }
+
+.review-box { margin:8px 0; }
+.review-box summary { min-height:40px; font-weight:700; cursor:pointer; }
+.review-box p,.review-box [role=status] { font-size:14px; color:#435c68; }
+#markList { padding:0; margin:4px 0; list-style:none; }
+#markList li,.anchor-tools { display:flex; flex-wrap:wrap; gap:6px; align-items:end; }
+#markList li { justify-content:space-between; border-bottom:1px solid #d8e5de; }
+#markList button,.anchor-tools button,#markAdd { min-height:40px; }
+.measure.needs-review .bar-number { background:#ffe3a1; color:#624200; box-shadow:inset 3px 0 #925f00; }
+
+.sheet-dialog { color:#193331; border:0; border-radius:16px; padding:0; width:min(760px,94vw);
+  max-height:94dvh; max-width:94vw; background:#f5f8f6; box-shadow:0 16px 56px #0005; }
+.sheet-dialog[open] { display:flex; flex-direction:column; }
+.sheet-dialog::backdrop { background:#102639c9; }
+.sheet-dialog header,.sheet-dialog footer { display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+  padding:10px 14px; margin:0; color:#193331; background:#f5f8f6; }
+.sheet-dialog header { justify-content:space-between; }
+.sheet-dialog h2,.sheet-dialog header p { margin:0; }
+.sheet-dialog button { min-height:40px; background:#dfebe5; color:#183d33; }
+.sheet-dialog #sheetWord { background:#175c4b; color:white; }
+.sheet-stage { overflow:auto; padding:12px; background:#d8e1dd; min-height:70px; }
+.sheet-stage > svg { width:min(100%,595pt); max-width:none; display:block; margin:0 auto;
+  background:white; box-shadow:0 2px 8px #0003; font-family:serif; }
+.sheet-info { font-size:13px; line-height:1.4; margin:6px 14px 0; max-height:5em; overflow:auto; }
+.sheet-dialog footer { justify-content:center; }
+@media(max-width:460px) { .sheet-dialog footer button { font-size:14px; padding:8px; } }
+
+.sheet-dialog header,.sheet-dialog footer,.sheet-info { flex:0 0 auto; }
