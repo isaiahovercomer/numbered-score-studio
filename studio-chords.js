@@ -1,6 +1,7 @@
 // 和弦：依旋律建議編配、儲存／套用錄音估計的和弦時間表。
 import {KEYS, chordVoicing} from './music.js';
 import {$} from './dom.js';
+import {t, translateMessage} from './i18n.js';
 
 export function connectChords({getScore, installScore, status, download, chordState}) {
   $('suggestChords').onclick = () => {
@@ -28,11 +29,11 @@ export function connectChords({getScore, installScore, status, download, chordSt
           b.chordChanges = [{beat: 0, text: best.text}];
           s.chords[best.text] = chordVoicing(best.text);
         }
-      s.warnings = [...(s.warnings || []), '和弦為根據旋律的建議編配，非錄音伴奏辨識。'];
+      s.warnings = [...(s.warnings || []), t('chordsSuggestedWarn')];
       installScore(s);
-      status('已為空白小節加入建議和弦，原有和弦保留。請試奏校對。');
+      status(t('chordsSuggestedStatus'));
     } catch (e) {
-      status(e.message, true);
+      status(translateMessage(e.message), true);
     }
   };
   $('saveChords').onclick = () =>
@@ -51,18 +52,23 @@ export function connectChords({getScore, installScore, status, download, chordSt
         ],
         {type: 'application/json'}
       ),
-      '和弦時間表.json'
+      t('chordsFileName')
     );
   $('applyChords').onclick = () => {
     try {
       const s = getScore(),
         offset = Number($('alignmentOffset').value);
-      if (!Number.isFinite(offset) || offset < 0) throw Error('請填入正確錄音起點。');
+      if (!Number.isFinite(offset) || offset < 0) throw Error(t('chordsBadOffset'));
       if (s.key !== $('sourceKey').value || s.bpm !== Number($('sourceBpm').value))
-        throw Error('請先將樂譜調性及 BPM 設為與錄音一致。');
-      if (!chordState.timeline.length) throw Error('請先分析錄音和弦。');
-      if (Object.values(s.sections).flat().some(b => b.chord || b.chordChanges?.length) &&
-          !confirm('套用會取代既有和弦，確定繼續嗎？可先取消並下載 JSON 備份。')) return;
+        throw Error(t('chordsMismatch'));
+      if (!chordState.timeline.length) throw Error(t('chordsEmpty'));
+      if (
+        Object.values(s.sections)
+          .flat()
+          .some(b => b.chord || b.chordChanges?.length) &&
+        !confirm(t('chordsConfirmApply'))
+      )
+        return;
       let at = 0;
       for (const bars of Object.values(s.sections))
         for (const b of bars) {
@@ -79,11 +85,11 @@ export function connectChords({getScore, installScore, status, download, chordSt
           for (const c of b.chordChanges) s.chords[c.text] = chordVoicing(c.text);
           at += length;
         }
-      s.warnings = [...(s.warnings || []), '和弦依錄音起點及固定速度對位，尚未驗證反覆與速度變化。'];
+      s.warnings = [...(s.warnings || []), t('chordsAppliedWarn')];
       installScore(s);
-      status('估計和弦已套入，請核對拍點及前奏位置。');
+      status(t('chordsAppliedStatus'));
     } catch (e) {
-      status(e.message, true);
+      status(translateMessage(e.message), true);
     }
   };
 }

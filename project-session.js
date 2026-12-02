@@ -1,19 +1,37 @@
 import {createHistory, readDraft, saveDraft, DRAFT_KEY} from './project-history.js';
 import {validateScore} from './music.js';
 import {$} from './dom.js';
+import {t, isEn, onLangChange} from './i18n.js';
 
 const settings = ['mode', 'wordPreset', 'wordPaper', 'wordMarks', 'wordLyricLayout', 'wordTempo', 'wordWording'];
 export function connectProjectSession({getScore, installScore, isBusy}) {
-  let history, versions = [], restoring = false, timer, conflict = false, lastRaw = null, writeAllowed = false;
+  let history,
+    versions = [],
+    restoring = false,
+    timer,
+    conflict = false,
+    lastRaw = null,
+    writeAllowed = false,
+    lastMsgKey = '',
+    lastMsgTime = null;
   let fallbackDb;
-  const message = text => { $('draftStatus').textContent = text; };
+  const dateLocale = () => (isEn() ? 'en-US' : 'zh-TW');
+  const setStatus = (key, time = null) => {
+    lastMsgKey = key;
+    lastMsgTime = time;
+    $('draftStatus').textContent = time ? t(key, {time: new Date(time).toLocaleTimeString(dateLocale())}) : t(key);
+  };
   const project = () => ({
     score: getScore(),
     settings: Object.fromEntries(settings.map(id => [id, $(id).type === 'checkbox' ? $(id).checked : $(id).value]))
   });
   function update() {
     let invalid = false;
-    try { getScore(); } catch { invalid = true; }
+    try {
+      getScore();
+    } catch {
+      invalid = true;
+    }
     $('undoEdit').disabled = isBusy() || (!invalid && !history?.canUndo);
     $('redoEdit').disabled = isBusy() || !history?.canRedo;
   }
@@ -24,15 +42,15 @@ export function connectProjectSession({getScore, installScore, isBusy}) {
       try {
         if (localStorage.getItem(DRAFT_KEY) !== lastRaw) {
           conflict = true;
-          message('另一個分頁已更新草稿，已暫停儲存。請先下載 JSON 備份，再重新整理。');
+          setStatus('draftConflictPause');
           return;
         }
         saveDraft(localStorage, project(), versions);
         lastRaw = localStorage.getItem(DRAFT_KEY);
-        message('已儲存於此瀏覽器 · ' + new Date().toLocaleTimeString('zh-TW'));
+        setStatus('draftSavedAt', Date.now());
         return true;
       } catch {
-        message('草稿尚未儲存：請修正樂譜或下載 JSON 備份；瀏覽器儲存空間可能不足。');
+        setStatus('draftSaveError');
       }
     };
     if (!fallbackDb) return Promise.resolve(write());
@@ -40,14 +58,16 @@ export function connectProjectSession({getScore, installScore, isBusy}) {
       try {
         const tx = fallbackDb.transaction('draft', 'readwrite');
         let result = false;
-        tx.objectStore('draft').get('lock').onsuccess = () => { result = !!write(); };
+        tx.objectStore('draft').get('lock').onsuccess = () => {
+          result = !!write();
+        };
         tx.oncomplete = () => resolve(result);
         tx.onabort = tx.onerror = () => {
-          message('草稿尚未儲存：瀏覽器儲存空間可能不足，請下載 JSON 備份。');
+          setStatus('draftQuotaError');
           resolve(false);
         };
       } catch {
-        message('草稿尚未儲存：請下載 JSON 備份。');
+        setStatus('draftBackupOnly');
         resolve(false);
       }
     });
@@ -55,7 +75,9 @@ export function connectProjectSession({getScore, installScore, isBusy}) {
   function capture() {
     if (restoring || !history) return;
     clearTimeout(timer);
-    try { history.record(project()); } catch {}
+    try {
+      history.record(project());
+    } catch {}
     update();
     persist();
   }
@@ -70,27 +92,51 @@ export function connectProjectSession({getScore, installScore, isBusy}) {
         } else if ([...$(id).options].some(o => o.value === v)) $(id).value = v;
       }
       $('wordPaper').dispatchEvent(new Event('change'));
-    } finally { restoring = false; }
+    } finally {
+      restoring = false;
+    }
     update();
   }
   function listVersions() {
-    $('versionList').replaceChildren(...versions.map((v, i) => {
-      const option = document.createElement('option');
-      option.value = i;
-      option.textContent = `${new Date(v.time).toLocaleString('zh-TW')} · ${v.project.score.title || '未命名'}`;
-      return option;
-    }).reverse());
+    const selected = $('versionList').value;
+    $('versionList').replaceChildren(
+      ...versions
+        .map((v, i) => {
+          const option = document.createElement('option');
+          option.value = i;
+          option.textContent = `${new Date(v.time).toLocaleString(dateLocale())} · ${
+            v.project.score.title || t('untitledShort')
+          }`;
+          return option;
+        })
+        .reverse()
+    );
+    if (selected !== '' && [...$('versionList').options].some(o => o.value === selected)) {
+      $('versionList').value = selected;
+    }
     $('restoreVersion').disabled = !versions.length;
   }
+  onLangChange(() => {
+    listVersions();
+    if (lastMsgKey) setStatus(lastMsgKey, lastMsgTime);
+  });
   function step(direction) {
     if (isBusy()) return;
-    try { project(); } catch {
-      if (direction === 'undo') { restore(history.current); persist(); }
+    try {
+      project();
+    } catch {
+      if (direction === 'undo') {
+        restore(history.current);
+        persist();
+      }
       return;
     }
     capture();
     const value = history[direction]();
-    if (value) { restore(value); persist(); }
+    if (value) {
+      restore(value);
+      persist();
+    }
     update();
   }
   $('undoEdit').onclick = () => step('undo');
@@ -98,7 +144,7 @@ export function connectProjectSession({getScore, installScore, isBusy}) {
   $('saveVersion').onclick = async () => {
     if (isBusy()) return;
     if (conflict || !writeAllowed) {
-      message('目前無法儲存版本，請下載 JSON 備份。');
+      setStatus('draftCannotSaveVersion');
       return;
     }
     try {
@@ -106,25 +152,34 @@ export function connectProjectSession({getScore, installScore, isBusy}) {
       const previous = versions;
       versions = [...versions, {time: new Date().toISOString(), project: project()}].slice(-20);
       $('saveVersion').disabled = true;
-      if (!await persist()) versions = previous;
+      if (!(await persist())) versions = previous;
       listVersions();
-    } catch { message('請先修正樂譜，再儲存版本。'); }
-    finally { $('saveVersion').disabled = false; }
+    } catch {
+      setStatus('draftFixBeforeVersion');
+    } finally {
+      $('saveVersion').disabled = false;
+    }
   };
   $('restoreVersion').onclick = () => {
     if (isBusy()) return;
     const v = versions[Number($('versionList').value)];
-    if (v) { capture(); restore(v.project); capture(); }
+    if (v) {
+      capture();
+      restore(v.project);
+      capture();
+    }
   };
   document.addEventListener('change', e => {
     if (settings.includes(e.target.id)) capture();
   });
   window.addEventListener('pagehide', capture);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) capture(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) capture();
+  });
   window.addEventListener('storage', e => {
     if (e.key === DRAFT_KEY) {
       conflict = true;
-      message('另一個分頁已更新草稿，本頁暫停自動儲存。請先下載 JSON 備份，再重新整理。');
+      setStatus('draftStorageConflict');
     }
   });
   document.addEventListener('keydown', e => {
@@ -137,22 +192,28 @@ export function connectProjectSession({getScore, installScore, isBusy}) {
   return {
     capture,
     update,
-    schedule() { clearTimeout(timer); timer = setTimeout(capture, 600); },
+    schedule() {
+      clearTimeout(timer);
+      timer = setTimeout(capture, 600);
+    },
     async start() {
       const initialize = () => {
-      try {
-        lastRaw = localStorage.getItem(DRAFT_KEY);
-        const saved = readDraft(localStorage, validateScore);
-        if (saved) { versions = saved.versions; restore(saved.draft); }
-        message(saved ? '已恢復上次草稿；原始音檔及圖片請重新選取。' : '修改後自動儲存在此瀏覽器。');
-      } catch {
-        conflict = true;
-        message('無法讀取既有草稿，已保留原資料並暫停儲存。請使用 JSON 下載備份。');
-      }
-      history = createHistory(project());
-      listVersions();
-      update();
-      if (!writeAllowed) message('另一個分頁正在編輯，或瀏覽器不支援安全儲存。本頁請下載 JSON 保留修改。');
+        try {
+          lastRaw = localStorage.getItem(DRAFT_KEY);
+          const saved = readDraft(localStorage, validateScore);
+          if (saved) {
+            versions = saved.versions;
+            restore(saved.draft);
+          }
+          setStatus(saved ? 'draftRestored' : 'draftAutoSave');
+        } catch {
+          conflict = true;
+          setStatus('draftReadError');
+        }
+        history = createHistory(project());
+        listVersions();
+        update();
+        if (!writeAllowed) setStatus('draftOtherTab');
       };
       if (!navigator.locks) {
         try {
@@ -169,13 +230,18 @@ export function connectProjectSession({getScore, installScore, isBusy}) {
         return;
       }
       await new Promise(resolve => {
-        navigator.locks.request(DRAFT_KEY, {ifAvailable: true}, lock => {
-          writeAllowed = !!lock;
-          initialize();
-          resolve();
-          // 持有此分頁的寫入權直到離開；pagehide 能同步完成最後一次保存。
-          if (lock) return new Promise(() => {});
-        }).catch(() => { initialize(); resolve(); });
+        navigator.locks
+          .request(DRAFT_KEY, {ifAvailable: true}, lock => {
+            writeAllowed = !!lock;
+            initialize();
+            resolve();
+            // 持有此分頁的寫入權直到離開；pagehide 能同步完成最後一次保存。
+            if (lock) return new Promise(() => {});
+          })
+          .catch(() => {
+            initialize();
+            resolve();
+          });
       });
     }
   };

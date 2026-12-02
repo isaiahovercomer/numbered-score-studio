@@ -159,3 +159,9 @@ textarea:focus-visible, summary:focus-visible { outline: 3px solid #087f72; outl
 @media (prefers-reduced-motion: reduce) {
   button:not(:disabled), .file-button, .download { transition: none; }
 }
+.top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lang-toggle { min-width: 44px; min-height: 44px; border: 1px solid #c5d4c8; white-space: nowrap; color: var(--color-primary); }
+@media (max-width: 720px) {
+  .top-actions { margin-left: auto; gap: 6px; }
+  .top-actions button { padding: 10px 10px; font-size: 13px; }
+}

@@ -1,4 +1,5 @@
 import {arrange} from './music.js';
+import {t} from './i18n.js';
 let manifest, context;
 const buffers = new Map(),
   peaks = new Map();
@@ -14,12 +15,12 @@ export async function loadSamples(urls, load, progress, concurrency = 4) {
 }
 export async function renderAudio(score, mode, mix, preview, onProgress) {
   const {ev, seconds} = arrange(score, mode, mix, preview);
-  if (!ev.length) throw Error('所有聲部都已靜音。');
+  if (!ev.length) throw Error(t('audioMuted'));
   context ??= new AudioContext();
   await context.resume();
   if (!manifest) {
     const response = await fetch('./samples.json');
-    if (!response.ok) throw Error('無法載入音色清單。');
+    if (!response.ok) throw Error(t('audioManifestFail'));
     manifest = await response.json();
   }
   const sampleFor = event => {
@@ -28,7 +29,7 @@ export async function renderAudio(score, mode, mix, preview, onProgress) {
       Math.abs(a.pitch - event.p) <= Math.abs(b.pitch - event.p) ? a : b
     );
     if (Math.abs(sample.pitch - event.p) > 12) {
-      throw Error(`音高 ${event.p} 超出 ${inst} 音色範圍，請移調或改用鋼琴。`);
+      throw Error(t('audioOutOfRange', {p: event.p, inst}));
     }
     return {inst, ...sample};
   };
@@ -42,10 +43,10 @@ export async function renderAudio(score, mode, mix, preview, onProgress) {
   await loadSamples([...needed.keys()], async url => {
     if (!buffers.has(url)) {
       const response = await fetch(url);
-      if (!response.ok) throw Error('音色下載失敗，請稍後重試。');
+      if (!response.ok) throw Error(t('audioSampleFail'));
       buffers.set(url, await context.decodeAudioData(await response.arrayBuffer()));
     }
-  }, () => onProgress(5 + (20 * ++done) / needed.size, '正在準備樂器音色…'));
+  }, () => onProgress(5 + (20 * ++done) / needed.size, t('audioPreparing')));
   const sr = 44100,
     offline = new OfflineAudioContext(2, Math.ceil(seconds * sr), sr);
   const master = offline.createGain();
@@ -108,19 +109,19 @@ export async function renderAudio(score, mode, mix, preview, onProgress) {
       break;
     }
   }
-  onProgress(30, '正在合成演奏…');
+  onProgress(30, t('audioSynthesizing'));
   const rendered = await offline.startRendering();
   const left = rendered.getChannelData(0),
     right = rendered.getChannelData(1);
   let peak = 0;
   for (let i = 0; i < left.length; i++) peak = Math.max(peak, Math.abs(left[i]), Math.abs(right[i]));
-  if (!Number.isFinite(peak) || peak === 0) throw Error('產生的音訊無效。');
+  if (!Number.isFinite(peak) || peak === 0) throw Error(t('audioInvalid'));
   const gain = 0.85 / peak;
   for (let i = 0; i < left.length; i++) {
     left[i] *= gain;
     right[i] *= gain;
   }
-  onProgress(55, '正在編碼 MP3…');
+  onProgress(55, t('audioEncoding'));
   return await new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./encode-worker.js', import.meta.url));
     const fail = error => {
@@ -129,7 +130,7 @@ export async function renderAudio(score, mode, mix, preview, onProgress) {
       reject(error);
     };
     const timer = setTimeout(
-      () => fail(Error('編碼逾時，請減少遍數後重試。')),
+      () => fail(Error(t('audioTimeout'))),
       Math.max(180000, seconds * 500)
     );
     let offset = 0;
@@ -151,7 +152,7 @@ export async function renderAudio(score, mode, mix, preview, onProgress) {
           return;
         }
         if (data.ready) {
-          onProgress(55 + (offset / left.length) * 44, '正在編碼 MP3…');
+          onProgress(55 + (offset / left.length) * 44, t('audioEncoding'));
           sendNext();
           return;
         }
@@ -162,7 +163,7 @@ export async function renderAudio(score, mode, mix, preview, onProgress) {
         fail(error);
       }
     };
-    worker.onerror = () => fail(Error('MP3 編碼失敗。'));
+    worker.onerror = () => fail(Error(t('audioEncodeFail')));
     worker.postMessage({sr});
   });
 }
