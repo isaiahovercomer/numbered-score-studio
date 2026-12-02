@@ -13,6 +13,10 @@ import {$} from './dom.js';
 import {buildMixer} from './mixer.js';
 import {transposeScore, buildForm} from './score-edit.js';
 import {registerModelContext} from './webmcp.js';
+import {initI18n, t, sectionLabel, translateMessage, onLangChange} from './i18n.js';
+
+initI18n();
+
 let session, listening, checklist;
 let score,
   current,
@@ -20,12 +24,12 @@ let score,
   imageData,
   playUrl,
   imageUrl,
+  lastPreviewMode = null,
   busy = false;
-const names = {verse: '主歌', chorus: '副歌'},
-  mix = {melody: 1, arpeggio: 1, cello: 1, violin: 1, flute: 1};
-const label = n => names[n] || n;
+const mix = {melody: 1, arpeggio: 1, cello: 1, violin: 1, flute: 1};
+const label = n => sectionLabel(n);
 function status(text, error = false) {
-  $('status').textContent = text;
+  $('status').textContent = error ? translateMessage(text) : text;
   $('status').classList.toggle('error', error);
 }
 function invalidate() {
@@ -33,10 +37,29 @@ function invalidate() {
     URL.revokeObjectURL(playUrl);
     playUrl = null;
   }
+  lastPreviewMode = null;
   $('player').pause();
   $('player').removeAttribute('src');
   $('player').hidden = true;
   $('download').hidden = true;
+}
+function refreshScoreMeta() {
+  if (!score) return;
+  try {
+    const v = validateScore(score);
+    $('duration').textContent =
+      `${Math.floor(Math.round(v.seconds) / 60)}:${String(Math.round(v.seconds) % 60).padStart(2, '0')}`;
+    $('barCount').textContent = t('barCount', {n: v.bars});
+  } catch {
+    $('duration').textContent = t('durationNeedsFix');
+  }
+  $('formChips').replaceChildren(
+    ...score.form.map(f => {
+      const s = document.createElement('span');
+      s.textContent = label(f.section);
+      return s;
+    })
+  );
 }
 function changed() {
   listening?.update();
@@ -46,10 +69,10 @@ function changed() {
     const v = validateScore(score);
     $('duration').textContent =
       `${Math.floor(Math.round(v.seconds) / 60)}:${String(Math.round(v.seconds) % 60).padStart(2, '0')}`;
-    $('barCount').textContent = `${v.bars} 小節`;
-    status('設定已更新，可以重新試聽。');
+    $('barCount').textContent = t('barCount', {n: v.bars});
+    status(t('statusUpdated'));
   } catch (e) {
-    $('duration').textContent = '待修正';
+    $('duration').textContent = t('durationNeedsFix');
     status(e.message, true);
   }
   $('formChips').replaceChildren(
@@ -82,17 +105,17 @@ function editor() {
       const n = document.createElement('button');
       n.type = 'button';
       n.className = 'bar-number';
-      n.setAttribute('aria-label', `試聽${label(current)}第 ${i + 1} 小節原錄音`);
+      n.setAttribute('aria-label', t('barAriaPlay', {sec: label(current), n: i + 1}));
       n.onclick = () => listening?.play(i);
       n.textContent = String(i + 1).padStart(2, '0');
       const ch = document.createElement('input');
       ch.value = bar.chordChanges?.length
         ? bar.chordChanges.map(c => c.text + (c.beat ? '@' + c.beat.toFixed(2).replace(/\.?0+$/, '') : '')).join(' ')
         : bar.chord || '';
-      ch.setAttribute('aria-label', `${label(current)}第 ${i + 1} 小節和絃`);
+      ch.setAttribute('aria-label', t('barAriaChord', {sec: label(current), n: i + 1}));
       const note = document.createElement('input');
       note.value = formatNotes(bar.notes, score.key);
-      note.setAttribute('aria-label', `${label(current)}第 ${i + 1} 小節音符`);
+      note.setAttribute('aria-label', t('barAriaNotes', {sec: label(current), n: i + 1}));
       const total = document.createElement('span');
       total.className = 'beat-total';
       const check = () => {
@@ -145,7 +168,7 @@ function installScore(s, keepAlignment = false) {
   if (!keepAlignment) listening?.clearMap();
   score = structuredClone(s);
   current = Object.keys(score.sections)[0];
-  $('title').value = score.title || '未命名樂曲';
+  $('title').value = score.title || t('untitledScore');
   $('key').value = score.key;
   $('meter').value = score.meter.join('/');
   $('bpm').value = score.bpm;
@@ -160,13 +183,13 @@ function installScore(s, keepAlignment = false) {
   document.dispatchEvent(new Event('scorechange'));
 }
 function confirmReplacement() {
-  return !score || confirm('載入新樂譜會取代目前作品。請先下載 JSON 備份；確定繼續嗎？');
+  return !score || confirm(t('confirmReplace'));
 }
 async function example() {
   if (busy) return;
   try {
     const r = await fetch('./example.json');
-    if (!r.ok) throw Error('範例載入失敗');
+    if (!r.ok) throw Error(t('errExampleLoad'));
     const next = await r.json();
     if (confirmReplacement()) installScore(next);
   } catch (e) {
@@ -175,13 +198,13 @@ async function example() {
 }
 function currentScore() {
   if (!Number.isInteger(Number($('repeats').value)) || Number($('repeats').value) < 1 || Number($('repeats').value) > 8)
-    throw Error('遍數請輸入 1–8。');
+    throw Error(t('errRepeatsRange'));
   if (
     Object.values(score.sections)
       .flat()
       .some(b => b._invalid || b._chordInvalid)
   )
-    throw Error('請先修正標示有誤的音符或和絃。');
+    throw Error(t('errFixInvalid'));
   validateScore(score);
   return structuredClone(score);
 }
@@ -189,7 +212,7 @@ function form() {
   const n = Number($('repeats').value);
   if (!Number.isInteger(n) || n < 1 || n > 8) {
     session?.update();
-    status('遍數請輸入 1–8。', true);
+    status(t('errRepeatsRange'), true);
     return;
   }
   score.form = buildForm(score.sections, n, $('finalChorus').checked);
@@ -221,23 +244,24 @@ async function render(preview) {
     invalidate();
     $('progress').hidden = false;
     if (!preview && validateScore(s).seconds > 300) {
-      status('長樂譜合成約需 1–3 分鐘，手機可能記憶體不足，建議用電腦。');
+      status(t('statusLongRender'));
       // 先讓瀏覽器繪出提醒，再開始合成。
       await new Promise(resolve => setTimeout(resolve, 50));
     }
-    const blob = await renderAudio(s, mode, {...mix}, preview, (v, t) => {
+    const blob = await renderAudio(s, mode, {...mix}, preview, (v, text) => {
       $('progress').value = v;
-      status(t);
+      status(text);
     });
     playUrl = URL.createObjectURL(blob);
+    lastPreviewMode = preview;
     $('player').src = playUrl;
     $('player').hidden = false;
     $('download').href = playUrl;
     $('download').download = safeName() + (preview ? '_試聽' : '_完整') + '.mp3';
-    $('download').textContent = preview ? '下載試聽 MP3' : '下載完整 MP3';
+    $('download').textContent = preview ? t('downloadPreviewMp3') : t('downloadFullMp3');
     $('download').hidden = false;
     $('progress').value = 100;
-    status(preview ? '前 8 小節已完成。喜歡這個音色，就產生完整版本。' : '完整演奏已完成，可以播放或下載。');
+    status(preview ? t('statusPreviewDone') : t('statusFullDone'));
   } catch (e) {
     status(e.message, true);
   } finally {
@@ -245,6 +269,16 @@ async function render(preview) {
     $('progress').hidden = true;
   }
 }
+onLangChange(() => {
+  if (score) {
+    editor();
+    refreshScoreMeta();
+  }
+  if (!config.recognitionEndpoint) $('aiInfo').textContent = t('aiInfoDisabled');
+  if (lastPreviewMode !== null) {
+    $('download').textContent = lastPreviewMode ? t('downloadPreviewMp3') : t('downloadFullMp3');
+  }
+});
 buildMixer($('mixer'), mix, invalidate);
 $('loadExample').onclick = example;
 $('title').oninput = $('title').onchange = () => {
@@ -306,7 +340,7 @@ $('jsonFile').onchange = async e => {
   try {
     const f = e.target.files[0];
     if (!f) return;
-    if (f.size > 1024 * 1024) throw Error('樂譜檔案不可超過 1 MB。');
+    if (f.size > 1024 * 1024) throw Error(t('errJsonSize'));
     const data = JSON.parse(await f.text());
     if (!confirmReplacement()) return;
     installScore(data.notes ? fromTranscription(data) : data);
@@ -328,7 +362,7 @@ $('imageFile').onchange = async e => {
     const f = e.target.files[0];
     if (!f) return;
     if (!['image/png', 'image/jpeg', 'image/webp'].includes(f.type) || f.size > 6 * 1024 * 1024)
-      throw Error('請選擇 6 MB 以內的 PNG、JPG 或 WebP 圖片。');
+      throw Error(t('errImageSpec'));
     if (imageUrl) URL.revokeObjectURL(imageUrl);
     imageUrl = URL.createObjectURL(f);
     $('scoreImage').src = imageUrl;
@@ -340,11 +374,7 @@ $('imageFile').onchange = async e => {
       r.readAsDataURL(f);
     });
     $('recognize').disabled = !config.recognitionEndpoint;
-    status(
-      config.recognitionEndpoint
-        ? '圖片已選取。按 AI 讀取後，請核對音符與拍數。'
-        : '圖片已載入供對照；網站管理者尚未啟用 AI 讀譜。'
-    );
+    status(config.recognitionEndpoint ? t('statusImageReady') : t('statusImageNoAi'));
   } catch (e) {
     imageData = null;
     $('recognize').disabled = true;
@@ -353,10 +383,13 @@ $('imageFile').onchange = async e => {
 };
 $('recognize').onclick = async () => {
   if (!imageData || !config.recognitionEndpoint || busy) return;
-  if (!navigator.onLine) { status('AI 讀譜需要網路；離線時仍可手動校對及匯出 Word。', true); return; }
+  if (!navigator.onLine) {
+    status(t('errAiOffline'), true);
+    return;
+  }
   try {
     lock(true);
-    status('AI 正在讀取簡譜，約需 30–90 秒…');
+    status(t('statusAiReading'));
     const r = await fetch(config.recognitionEndpoint, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
@@ -364,12 +397,12 @@ $('recognize').onclick = async () => {
       signal: AbortSignal.timeout(120000)
     });
     const result = await r.json();
-    if (!r.ok) throw Error(result.error || '讀譜服務暫時無法使用。');
+    if (!r.ok) throw Error(result.error || t('errAiUnavailable'));
     if (!confirmReplacement()) return;
     installScore(result.score);
-    status('AI 已完成讀譜。請對照圖片核對高低音、拍數與和絃後，再產生演奏。');
+    status(t('statusAiDone'));
   } catch (e) {
-    status(e.name === 'TimeoutError' ? '讀譜逾時，請稍後重試。' : e.message, true);
+    status(e.name === 'TimeoutError' ? t('errAiTimeout') : e.message, true);
   } finally {
     lock(false);
   }
@@ -377,13 +410,23 @@ $('recognize').onclick = async () => {
 try {
   config = await (await fetch('./config.json')).json();
 } catch {}
-if (!config.recognitionEndpoint)
-  $('aiInfo').textContent = 'AI 讀譜尚未啟用。你仍可載入圖片對照、匯入 JSON 或編輯音符，並免費產生音樂。';
-const studio = connectStudio({getScore: currentScore, installScore, confirmReplacement, status, download, lock,
+if (!config.recognitionEndpoint) $('aiInfo').textContent = t('aiInfoDisabled');
+const studio = connectStudio({
+  getScore: currentScore,
+  installScore,
+  confirmReplacement,
+  status,
+  download,
+  lock,
   isBusy: () => busy,
-  updateScore: s => installScore(s, true), onTranscribed: result => listening?.setMap(result)});
+  updateScore: s => installScore(s, true),
+  onTranscribed: result => listening?.setMap(result)
+});
 listening = connectBarListening(studio.review, () => ({score, current, name: label(current)}));
-checklist = connectReviewList({state: () => ({score, current}), label, save: () => session?.capture(),
+checklist = connectReviewList({
+  state: () => ({score, current}),
+  label,
+  save: () => session?.capture(),
   jump(section, index, category) {
     current = section;
     editor();
@@ -394,12 +437,17 @@ checklist = connectReviewList({state: () => ({score, current}), label, save: () 
     if (category === '歌詞') target.closest('details').open = true;
     target.scrollIntoView({block: 'center'});
     target.focus({preventScroll: true});
-  }});
+  }
+});
 await example();
-session = connectProjectSession({getScore: currentScore, isBusy: () => busy, installScore(s) {
-  const withoutMarks = value => JSON.stringify({...value, reviewItems: undefined});
-  installScore(s, !!score && withoutMarks(score) === withoutMarks(s));
-}});
+session = connectProjectSession({
+  getScore: currentScore,
+  isBusy: () => busy,
+  installScore(s) {
+    const withoutMarks = value => JSON.stringify({...value, reviewItems: undefined});
+    installScore(s, !!score && withoutMarks(score) === withoutMarks(s));
+  }
+});
 await session.start();
 studio.updateCount();
 registerModelContext({
@@ -412,7 +460,6 @@ registerModelContext({
     return {title: score.title, ...validateScore(score)};
   }
 });
-
 
 connectMobileWorkspace();
 connectTour();

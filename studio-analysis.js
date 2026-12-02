@@ -3,6 +3,7 @@ import {audioLimitError} from './audio-analysis.js';
 import {SCORE_LIMITS} from './music.js';
 import {fromTranscription} from './score-bridge.js';
 import {$} from './dom.js';
+import {t, translateMessage, onLangChange} from './i18n.js';
 
 // 優先直接降採樣解碼；不支援的裝置重新讀檔並沿用渲染降採樣。
 async function decodeMono8k(file) {
@@ -15,7 +16,7 @@ async function decodeMono8k(file) {
       context = new AudioContext();
       decoded = await context.decodeAudioData(await file.arrayBuffer());
     } catch {
-      throw Error('這個檔案無法在此裝置解碼，請剪短錄音，或改用 MP3／M4A。');
+      throw Error(t('errDecodeDevice'));
     } finally {
       await context?.close().catch(() => {});
     }
@@ -38,15 +39,15 @@ async function decodeMono8k(file) {
     }
     return samples;
   } catch {
-    throw Error('這個檔案無法在此裝置解碼，請剪短錄音，或改用 MP3／M4A。');
+    throw Error(t('errDecodeDevice'));
   }
 }
 function recordingError(error) {
   if (/單次輸出上限|樂譜段落格式不正確/.test(error.message)) {
-    return `辨識出的樂譜超過 ${SCORE_LIMITS.seconds / 60} 分鐘或 ${SCORE_LIMITS.bars} 小節，請剪短錄音後再試。`;
+    return t('errScoreTooLong', {min: SCORE_LIMITS.seconds / 60, bars: SCORE_LIMITS.bars});
   }
-  if (/音符數超過/.test(error.message)) return `音符數超過 ${SCORE_LIMITS.notes} 上限，請剪短錄音後再試。`;
-  return error.message;
+  if (/音符數超過/.test(error.message)) return t('errTooManyNotes', {notes: SCORE_LIMITS.notes});
+  return translateMessage(error.message);
 }
 
 // chordState.timeline：估計出的和弦時間表，與 studio-chords.js 共用。
@@ -57,6 +58,21 @@ export function connectAnalysis({installScore, confirmReplacement, status, lock,
     analysisWorker,
     analyzing = false,
     generation = 0;
+  const syncAnalyzeBtn = () => {
+    const btn = $('analyze');
+    const mode = $('analysisMode');
+    if (btn && mode) btn.textContent = mode.value === 'chords' ? t('analyzeChords') : t('analyzeMelody');
+  };
+  const syncAudioName = () => {
+    const el = $('audioName');
+    if (el && !audioFile) el.textContent = t('audioNone');
+  };
+  syncAnalyzeBtn();
+  syncAudioName();
+  onLangChange(() => {
+    syncAnalyzeBtn();
+    syncAudioName();
+  });
   for (const mode of ['Audio', 'Image', 'Data'])
     $('tab' + mode).onclick = () => {
       for (const m of ['Audio', 'Image', 'Data']) {
@@ -66,7 +82,10 @@ export function connectAnalysis({installScore, confirmReplacement, status, lock,
     };
   $('audioFile').onchange = e => {
     generation++;
-    if (analyzing) { analysisWorker?.terminate(); done(); }
+    if (analyzing) {
+      analysisWorker?.terminate();
+      done();
+    }
     chordState.timeline = [];
     $('chordTimeline').textContent = '';
     $('chordResults').hidden = true;
@@ -76,14 +95,14 @@ export function connectAnalysis({installScore, confirmReplacement, status, lock,
     if (sourceUrl) URL.revokeObjectURL(sourceUrl);
     $('sourcePlayer').removeAttribute('src');
     $('sourcePlayer').hidden = true;
-    $('audioName').textContent = audioFile?.name || '尚未選擇音訊';
+    $('audioName').textContent = audioFile?.name || t('audioNone');
     $('analysisStatus').textContent = '';
     if (!audioFile) return;
     const error = audioLimitError({bytes: audioFile.size});
     if (error) {
       audioFile = null;
       e.target.value = '';
-      $('analysisStatus').textContent = error;
+      $('analysisStatus').textContent = translateMessage(error);
       return;
     }
     sourceUrl = URL.createObjectURL(audioFile);
@@ -97,12 +116,10 @@ export function connectAnalysis({installScore, confirmReplacement, status, lock,
     const seconds = $('sourcePlayer').duration;
     const error = Number.isFinite(seconds) ? audioLimitError({seconds}) : '';
     durationInvalid = !!error;
-    if (error) $('analysisStatus').textContent = error;
+    if (error) $('analysisStatus').textContent = translateMessage(error);
     $('analyze').disabled = isBusy() || durationInvalid;
   };
-  $('analysisMode').onchange = () => {
-    $('analyze').textContent = $('analysisMode').value === 'chords' ? '估計伴奏和弦' : '辨識旋律';
-  };
+  $('analysisMode').onchange = syncAnalyzeBtn;
   const done = () => {
     analyzing = false;
     lock(false);
@@ -115,7 +132,7 @@ export function connectAnalysis({installScore, confirmReplacement, status, lock,
     generation++;
     analysisWorker?.terminate();
     done();
-    $('analysisStatus').textContent = '分析已取消，原樂譜保留。';
+    $('analysisStatus').textContent = t('analysisCancelled');
   };
   $('analyze').onclick = async () => {
     if (!audioFile || durationInvalid || isBusy()) return;
@@ -127,18 +144,17 @@ export function connectAnalysis({installScore, confirmReplacement, status, lock,
       $('cancelAnalysis').disabled = false;
       $('analysisProgress').hidden = false;
       $('analysisProgress').value = 0;
-      $('analysisStatus').textContent = '正在解碼音訊，檔案不會上傳…';
+      $('analysisStatus').textContent = t('analysisDecoding');
       const sr = 8000,
         samples = await decodeMono8k(audioFile);
       if (operation !== generation) return;
       const mode = $('analysisMode').value,
         bpm = Number($('sourceBpm').value) || 0;
-      if (mode === 'chords' && !bpm) throw Error('伴奏和弦估計請先輸入 BPM，以決定分析區間。');
+      if (mode === 'chords' && !bpm) throw Error(t('analysisNeedBpm'));
       analysisWorker = new Worker(new URL('./analysis-worker.js', import.meta.url), {type: 'module'});
-      $('analysisStatus').textContent =
-        mode === 'chords' ? '正在分析和弦，請保留此頁面…' : '正在辨識音高與節奏，請保留此頁面…';
+      $('analysisStatus').textContent = mode === 'chords' ? t('analysisChordsBusy') : t('analysisMelodyBusy');
       analysisWorker.onerror = () => {
-        $('analysisStatus').textContent = '分析中斷，請剪短錄音後再試。';
+        $('analysisStatus').textContent = t('analysisCrashed');
         analysisWorker?.terminate();
         done();
       };
@@ -156,18 +172,18 @@ export function connectAnalysis({installScore, confirmReplacement, status, lock,
               .map(c => `${c.time.toFixed(2)} s　${c.text}`)
               .join('\n');
             $('chordResults').hidden = false;
-            $('analysisStatus').textContent = '和弦估計完成，尚未覆蓋樂譜。請確認起點、速度及調性後套用。';
+            $('analysisStatus').textContent = t('analysisChordsDone');
           } else {
             const s = fromTranscription(data.result);
             if (confirmReplacement && !confirmReplacement()) {
-              $('analysisStatus').textContent = '已取消載入，原樂譜保留。';
+              $('analysisStatus').textContent = t('analysisLoadCancelled');
               return;
             }
             installScore(s);
             onTranscribed?.(data.result);
             $('mode').value = 'melody';
-            $('analysisStatus').textContent = '旋律校對稿已載入。請先試聽，校正長音、休止與弱起，再加入歌詞。';
-            status('單音辨識完成，請逐小節核對。');
+            $('analysisStatus').textContent = t('analysisMelodyDone');
+            status(t('statusMelodyDone'));
           }
         } catch (e) {
           $('analysisStatus').textContent = recordingError(e);
@@ -198,4 +214,3 @@ export function connectAnalysis({installScore, confirmReplacement, status, lock,
     }
   };
 }
-
