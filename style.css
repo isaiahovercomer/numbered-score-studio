@@ -110,3 +110,52 @@
 @media(max-width:460px) { .sheet-dialog footer button { font-size:14px; padding:8px; } }
 
 .sheet-dialog header,.sheet-dialog footer,.sheet-info { flex:0 0 auto; }
+
+/* 工作室共用視覺尺度：保留譜間的森林綠與紙張色。 */
+:root {
+  --color-primary: #245442;
+  --color-secondary: #edf3e7;
+  --color-danger: #a33b2c;
+  --color-neutral: #263d34;
+  --radius-control: 8px;
+  --radius-panel: 16px;
+  --shadow-panel: 0 8px 26px #1c49300d;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --text-small: 13px;
+  --text-base: 16px;
+  --text-heading: 18px;
+  font-family: system-ui, -apple-system, "Microsoft JhengHei", sans-serif;
+}
+.panel { border-radius: var(--radius-panel); box-shadow: var(--shadow-panel); }
+.section-heading h2 { font-size: var(--text-heading); }
+.number { display: inline-flex; align-items: center; justify-content: center; min-width: 30px;
+  min-height: 30px; border-radius: 9px; background: #edf3e7; color: var(--color-primary); letter-spacing: 0; }
+.mix-panel .number { background: #31594a; color: #e0efc0; }
+button, .file-button, .download { min-height: 44px; border-radius: var(--radius-control); }
+input:not([type=checkbox]):not([type=range]):not([type=file]), select { min-height: 44px; }
+button:not(:disabled), .file-button, .download { transition: background-color .15s, box-shadow .15s; }
+button:not(:disabled):active, .file-button:active { transform: translateY(1px); }
+.secondary:hover:not(:disabled), .file-button:hover { background: #dcebd6; }
+.mix-panel .secondary:hover:not(:disabled) { background: #396653; }
+.quiet:hover:not(:disabled) { background: #e7eee7; }
+.mix-panel .quiet:hover:not(:disabled) { background: #31594a; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, summary:focus-visible { outline: 3px solid #087f72; outline-offset: 3px; }
+.mix-panel :focus-visible { outline-color: #d5e9ab; }
+.dropzone { border-width: 2px; }
+.project-tools { padding: var(--space-3); background: #f5f8f2; border-radius: var(--radius-control); }
+.project-tools p { line-height: 1.6; }
+.measure { gap: var(--space-2); }
+.sheet-dialog footer { justify-content: flex-end; }
+@media (max-width: 720px) {
+  .workspace > * { min-width: 0; }
+  .sheet-dialog footer button { flex: 1 1 100%; }
+  .measure { gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled), .file-button, .download { transition: none; }
+}
