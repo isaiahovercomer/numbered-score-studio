@@ -14,6 +14,7 @@ export function connectLyrics({getScore, installScore, status}) {
       const s = getScore();
       if (text.trimStart().startsWith(s.title + '\n') || text.trimStart().startsWith(s.title + '\r\n'))
         text = text.trimStart().slice(s.title.length).trimStart();
+      if (s.lyrics?.trim() && !confirm('目前已有歌詞，確定要取代嗎？可先取消並下載 JSON 備份。')) return;
       s.lyrics = text;
       installScore(s);
       updateCount();
