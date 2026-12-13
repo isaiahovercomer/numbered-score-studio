@@ -165,3 +165,6 @@ textarea:focus-visible, summary:focus-visible { outline: 3px solid #087f72; outl
   .top-actions { margin-left: auto; gap: 6px; }
   .top-actions button { padding: 10px 10px; font-size: 13px; }
 }
+/* 頁尾版本號與網頁總覽連結（手機也顯示）。 */
+.site-version { margin: -18px 0 0; padding: 0 0 24px; color: #647486; font-size: 12px; text-align: center; }
+.site-version a { color: inherit; text-decoration: underline; }

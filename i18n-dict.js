@@ -187,6 +187,7 @@ export const UI_TEXT = {
     exportAudioHint: '調整設定後請重新產生音檔。輸出為取樣樂器演奏，沒有歌聲。',
     footerLeft: '譜間 · 讓靈感有譜可循。',
     footerRight: '實驗性辨識 · 請保留唱譜校對這一步。',
+    siteVersionHtml: '譜間簡譜工作室 v2.3.1（2026/12/13） · <a href="https://isaiah-hub.pages.dev/">網頁總覽</a>',
     secVerse: '主歌',
     secChorus: '副歌',
     partMelody: '鋼琴旋律',
@@ -545,6 +546,9 @@ export const UI_TEXT = {
     exportAudioHint: 'Re-render audio after changing settings. Output uses sampled instruments without vocals.',
     footerLeft: 'Pujian · Put every inspiration on the page.',
     footerRight: 'Experimental transcription · Always proofread by singing along.',
+    siteVersionHtml:
+      'Pujian · Numbered Score Studio v2.3.1 (2026/12/13) · ' +
+      '<a href="https://isaiah-hub.pages.dev/">Website Overview</a>',
     secVerse: 'Verse',
     secChorus: 'Chorus',
     partMelody: 'Piano melody',
