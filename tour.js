@@ -1,4 +1,4 @@
-import {TOUR_KEY, TOUR_VERSION, TOUR_STEPS, tourSteps, readTourVersion} from './tour-steps.js';
+import {TOUR_KEY, TOUR_VERSION, TOUR_STEPS, readTourVersion} from './tour-steps.js';
 import {t, isEn, onLangChange} from './i18n.js';
 import {TOUR_STEPS_EN} from './i18n-dict.js';
 
@@ -14,9 +14,9 @@ export function connectTour() {
       <p class="tour-progress" id="tourProgress"></p>
       <h2 id="tourTitle" tabindex="-1"></h2><p id="tourText"></p>
       <div class="tour-actions">
-        <button type="button" id="tourSkip">${t('tourSkip')}</button>
-        <button type="button" id="tourPrevious">${t('tourPrev')}</button>
-        <button type="button" id="tourNext">${t('tourNext')}</button>
+        <button type="button" id="tourSkip" data-kind="tool">${t('tourSkip')}</button>
+        <button type="button" id="tourPrevious" data-kind="tool">${t('tourPrev')}</button>
+        <button type="button" id="tourNext" data-kind="primary">${t('tourNext')}</button>
       </div>
     </section>`;
   document.body.append(dialog);
@@ -142,5 +142,4 @@ export function connectTour() {
   window.addEventListener('resize', reposition);
   window.addEventListener('scroll', reposition, {passive: true});
   help.onclick = () => start(TOUR_STEPS);
-  start(tourSteps(seen));
 }

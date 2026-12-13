@@ -22,6 +22,13 @@ export function pendingItems(score) {
     return true;
   });
 }
+export function addReviewItems(score, items = []) {
+  if (!score || !Array.isArray(items) || !items.length) return pendingItems(score || {});
+  const merged = pendingItems({...score, reviewItems: [...pendingItems(score), ...items]});
+  if (merged.length) score.reviewItems = merged;
+  else delete score.reviewItems;
+  return merged;
+}
 export function connectReviewList({state, label, jump, save}) {
   let previousSection;
   const number = $('markBar');
@@ -43,12 +50,13 @@ export function connectReviewList({state, label, jump, save}) {
           done = document.createElement('button');
         go.type = done.type = 'button';
         go.className = done.className = 'quiet';
+        go.dataset.kind = done.dataset.kind = 'tool';
         const title = t('markItemTitle', {
           sec: label(m.section),
           bar: m.index + 1,
           cat: categoryLabel(m.category)
         });
-        go.textContent = title;
+        go.textContent = m.reason ? `${title}（${m.reason}）` : title;
         go.onclick = () => jump(m.section, m.index, m.category);
         done.textContent = t('markDoneBtn');
         done.setAttribute('aria-label', t('markDoneAria', {title}));
@@ -66,8 +74,9 @@ export function connectReviewList({state, label, jump, save}) {
   }
   onLangChange(render);
   $('markAdd').onclick = () => {
-    const {score, current} = state(),
-      index = Number(number.value) - 1,
+    const {score, current} = state();
+    if (!score) return;
+    const index = Number(number.value) - 1,
       category = $('markCategory').value;
     if (!Number.isInteger(index) || index < 0 || index >= score.sections[current].length) {
       $('markMessage').textContent = t('markInvalidBar');
@@ -92,6 +101,14 @@ export function connectReviewList({state, label, jump, save}) {
     render,
     select(index) {
       number.value = index + 1;
+    },
+    addItems(items) {
+      const {score} = state();
+      if (!score || !Array.isArray(items) || !items.length) return [];
+      const merged = addReviewItems(score, items);
+      save();
+      render();
+      return merged;
     }
   };
 }

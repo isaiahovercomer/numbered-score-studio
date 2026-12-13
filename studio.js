@@ -10,10 +10,16 @@ export function connectStudio({
   updateScore = installScore}) {
   const review = connectAudioReview(document.getElementById('sourcePlayer'));
   const chordState = {timeline: []};
-  connectAnalysis({installScore, confirmReplacement, status, lock, isBusy, chordState, onTranscribed});
-  connectWordExport({getScore, status, download});
-  const {updateCount} = connectLyrics({getScore, installScore: updateScore, status});
+  const analysis = connectAnalysis({installScore, confirmReplacement, status, lock, isBusy, chordState, onTranscribed});
+  const word = connectWordExport({getScore, status, download});
+  const {updateCount, importLyricFile} = connectLyrics({getScore, installScore: updateScore, status});
   connectChords({getScore, installScore: updateScore, status, download, chordState});
-  return {updateCount, review};
+  return {
+    updateCount,
+    review,
+    selectAudioFile: analysis.selectAudioFile,
+    importLyricFile,
+    wordOptions: word.wordOptions
+  };
 }
 

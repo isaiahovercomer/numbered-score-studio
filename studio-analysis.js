@@ -73,44 +73,52 @@ export function connectAnalysis({installScore, confirmReplacement, status, lock,
     syncAnalyzeBtn();
     syncAudioName();
   });
-  for (const mode of ['Audio', 'Image', 'Data'])
-    $('tab' + mode).onclick = () => {
+  for (const mode of ['Audio', 'Image', 'Data']) {
+    const tab = $('tab' + mode);
+    if (!tab) continue;
+    tab.onclick = () => {
       for (const m of ['Audio', 'Image', 'Data']) {
-        $('source' + m).hidden = m !== mode;
-        $('tab' + m).setAttribute('aria-selected', String(m === mode));
+        if ($('source' + m)) $('source' + m).hidden = m !== mode;
+        $('tab' + m)?.setAttribute('aria-selected', String(m === mode));
       }
     };
-  $('audioFile').onchange = e => {
+  }
+  const selectAudioFile = (file, inputEl) => {
     generation++;
     if (analyzing) {
       analysisWorker?.terminate();
       done();
     }
     chordState.timeline = [];
-    $('chordTimeline').textContent = '';
-    $('chordResults').hidden = true;
-    audioFile = e.target.files[0];
+    if ($('chordTimeline')) $('chordTimeline').textContent = '';
+    if ($('chordResults')) $('chordResults').hidden = true;
+    audioFile = file || null;
     durationInvalid = false;
     $('analyze').disabled = true;
     if (sourceUrl) URL.revokeObjectURL(sourceUrl);
     $('sourcePlayer').removeAttribute('src');
     $('sourcePlayer').hidden = true;
-    $('audioName').textContent = audioFile?.name || t('audioNone');
-    $('analysisStatus').textContent = '';
-    if (!audioFile) return;
+    if ($('audioName')) $('audioName').textContent = audioFile?.name || t('audioNone');
+    if ($('analysisStatus')) $('analysisStatus').textContent = '';
+    if (!audioFile) {
+      if ($('audioImportBox')) $('audioImportBox').hidden = true;
+      return;
+    }
+    if ($('audioImportBox')) $('audioImportBox').hidden = false;
     const error = audioLimitError({bytes: audioFile.size});
     if (error) {
       audioFile = null;
-      e.target.value = '';
-      $('analysisStatus').textContent = translateMessage(error);
+      if (inputEl) inputEl.value = '';
+      if ($('analysisStatus')) $('analysisStatus').textContent = translateMessage(error);
       return;
     }
     sourceUrl = URL.createObjectURL(audioFile);
     $('sourcePlayer').src = sourceUrl;
     $('sourcePlayer').hidden = false;
-    $('audioName').textContent = audioFile.name;
+    if ($('audioName')) $('audioName').textContent = audioFile.name;
     $('analyze').disabled = false;
   };
+  $('audioFile').onchange = e => selectAudioFile(e.target.files[0], e.target);
   $('sourcePlayer').onloadedmetadata = () => {
     if (!audioFile) return;
     const seconds = $('sourcePlayer').duration;
@@ -148,8 +156,14 @@ export function connectAnalysis({installScore, confirmReplacement, status, lock,
       const sr = 8000,
         samples = await decodeMono8k(audioFile);
       if (operation !== generation) return;
-      const mode = $('analysisMode').value,
-        bpm = Number($('sourceBpm').value) || 0;
+      const mode = $('analysisMode').value;
+      const bpmRaw = String($('sourceBpm')?.value ?? $('bpm')?.value ?? '').trim();
+      const bpm = bpmRaw ? Number(bpmRaw) : 0;
+      const keyVal = $('sourceKey')?.value || $('key')?.value || 'auto';
+      const rawMeter = $('sourceMeter')?.value || $('meter')?.value || 'auto';
+      const meter = rawMeter === 'auto' ? 'auto' : rawMeter.split('/').map(Number);
+      const pickupRaw = String($('pickup')?.value ?? '').trim();
+      const pickup = pickupRaw === '' || pickupRaw === 'auto' ? 'auto' : Number(pickupRaw);
       if (mode === 'chords' && !bpm) throw Error(t('analysisNeedBpm'));
       analysisWorker = new Worker(new URL('./analysis-worker.js', import.meta.url), {type: 'module'});
       $('analysisStatus').textContent = mode === 'chords' ? t('analysisChordsBusy') : t('analysisMelodyBusy');
@@ -174,7 +188,7 @@ export function connectAnalysis({installScore, confirmReplacement, status, lock,
             $('chordResults').hidden = false;
             $('analysisStatus').textContent = t('analysisChordsDone');
           } else {
-            const s = fromTranscription(data.result);
+            const s = fromTranscription(data.result, {meter: data.result.meter});
             if (confirmReplacement && !confirmReplacement()) {
               $('analysisStatus').textContent = t('analysisLoadCancelled');
               return;
@@ -182,8 +196,11 @@ export function connectAnalysis({installScore, confirmReplacement, status, lock,
             installScore(s);
             onTranscribed?.(data.result);
             $('mode').value = 'melody';
-            $('analysisStatus').textContent = t('analysisMelodyDone');
-            status(t('statusMelodyDone'));
+            const summary = data.result.auto_summary;
+            $('analysisStatus').textContent = summary
+              ? `${summary}。${t('analysisMelodyDone')}`
+              : t('analysisMelodyDone');
+            status(summary || t('statusMelodyDone'));
           }
         } catch (e) {
           $('analysisStatus').textContent = recordingError(e);
@@ -198,9 +215,10 @@ export function connectAnalysis({installScore, confirmReplacement, status, lock,
           sampleRate: sr,
           mode,
           options: {
-            key: $('sourceKey').value,
-            bpm,
-            pickup: Number($('pickup').value),
+            key: keyVal,
+            bpm: bpmRaw ? bpm : 'auto',
+            meter,
+            pickup,
             title: audioFile.name.replace(/\.[^.]+$/, '')
           }
         },
@@ -213,4 +231,5 @@ export function connectAnalysis({installScore, confirmReplacement, status, lock,
       }
     }
   };
+  return {selectAudioFile};
 }

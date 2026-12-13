@@ -84,19 +84,47 @@ function paint(svg, group, font) {
   }
   return unknown;
 }
+export function renderPreviewPageSvg(model, pageIndex, {font = false, enlarged = false} = {}) {
+  const {pages, o} = model;
+  const top = o.marginTop / 20;
+  const h = o.pageH - top - o.marginBottom / 20;
+  const svg = node('svg', {
+    viewBox: `0 0 ${o.pageW} ${o.pageH}`,
+    role: 'img',
+    'aria-label': t('sheetSvgAria', {n: pageIndex + 1})
+  });
+  if (enlarged) svg.style.width = (o.pageW * 96) / 72 + 'px';
+  const ink = node(
+    'svg',
+    {
+      x: o.marginLR / 20,
+      y: top,
+      width: o.usable,
+      height: h,
+      viewBox: `0 ${top} ${o.usable} ${h}`,
+      overflow: 'hidden'
+    },
+    svg
+  );
+  const unknown = (pages[pageIndex] || []).map(g => paint(ink, g, font)).some(Boolean);
+  return {svg, unknown};
+}
+export function loadLocalNotationFont() {
+  return loadNotation();
+}
 export function connectSheetPreview({getScore, options, download, report}) {
   const dialog = document.createElement('dialog');
   dialog.className = 'sheet-dialog';
   dialog.setAttribute('aria-labelledby', 'sheetTitle');
   dialog.innerHTML = `<header><div><h2 id="sheetTitle">${t('sheetTitle')}</h2>
     <p id="sheetPages" role="status"></p></div>
-    <button id="sheetClose" type="button">${t('sheetClose')}</button></header>
+    <button id="sheetClose" data-kind="tool" type="button">${t('sheetClose')}</button></header>
     <div class="sheet-stage" tabindex="0" aria-label="${t('sheetStageAria')}"></div>
     <p class="sheet-info" id="sheetInfo"></p>
-    <footer><button id="sheetPrev" type="button">${t('sheetPrev')}</button>
-    <button id="sheetNext" type="button">${t('sheetNext')}</button>
-    <button id="sheetZoom" type="button" aria-pressed="false">${t('sheetZoomIn')}</button>
-    <button id="sheetWord" type="button">${t('sheetWord')}</button></footer>`;
+    <footer><button id="sheetPrev" data-kind="tool" type="button">${t('sheetPrev')}</button>
+    <button id="sheetNext" data-kind="tool" type="button">${t('sheetNext')}</button>
+    <button id="sheetZoom" data-kind="tool" type="button" aria-pressed="false">${t('sheetZoomIn')}</button>
+    <button id="sheetWord" data-kind="primary" type="button">${t('sheetWord')}</button></footer>`;
   document.body.append(dialog);
   const el = id => dialog.querySelector('#' + id);
   const stage = dialog.querySelector('.sheet-stage');
@@ -115,28 +143,8 @@ export function connectSheetPreview({getScore, options, download, report}) {
     el('sheetWord').textContent = t('sheetWord');
   }
   function render() {
-    const {pages, o, warnings} = model,
-      top = o.marginTop / 20,
-      h = o.pageH - top - o.marginBottom / 20;
-    const svg = node('svg', {
-      viewBox: `0 0 ${o.pageW} ${o.pageH}`,
-      role: 'img',
-      'aria-label': t('sheetSvgAria', {n: index + 1})
-    });
-    if (enlarged) svg.style.width = (o.pageW * 96) / 72 + 'px';
-    const ink = node(
-      'svg',
-      {
-        x: o.marginLR / 20,
-        y: top,
-        width: o.usable,
-        height: h,
-        viewBox: `0 ${top} ${o.usable} ${h}`,
-        overflow: 'hidden'
-      },
-      svg
-    );
-    const unknown = pages[index].map(g => paint(ink, g, font)).some(Boolean);
+    const {pages, o, warnings} = model;
+    const {svg, unknown} = renderPreviewPageSvg(model, index, {font, enlarged});
     stage.replaceChildren(svg);
     stage.scrollTop = stage.scrollLeft = 0;
     el('sheetPages').textContent = t('sheetPages', {paper: o.paper.toUpperCase(), n: index + 1, total: pages.length});

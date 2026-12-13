@@ -13,7 +13,12 @@ export async function loadSamples(urls, load, progress, concurrency = 4) {
     }
   }));
 }
-export async function renderAudio(score, mode, mix, preview, onProgress) {
+export async function renderAudio(score, mode, mix, preview, onProgress, encodeOptions = {}) {
+  const channels = encodeOptions?.channels === 1 ? 1 : 2;
+  const kbps =
+    Number.isFinite(encodeOptions?.kbps) && encodeOptions.kbps > 0
+      ? Math.round(encodeOptions.kbps)
+      : 192;
   const {ev, seconds} = arrange(score, mode, mix, preview);
   if (!ev.length) throw Error(t('audioMuted'));
   context ??= new AudioContext();
@@ -111,15 +116,31 @@ export async function renderAudio(score, mode, mix, preview, onProgress) {
   }
   onProgress(30, t('audioSynthesizing'));
   const rendered = await offline.startRendering();
-  const left = rendered.getChannelData(0),
-    right = rendered.getChannelData(1);
-  let peak = 0;
-  for (let i = 0; i < left.length; i++) peak = Math.max(peak, Math.abs(left[i]), Math.abs(right[i]));
-  if (!Number.isFinite(peak) || peak === 0) throw Error(t('audioInvalid'));
-  const gain = 0.85 / peak;
-  for (let i = 0; i < left.length; i++) {
-    left[i] *= gain;
-    right[i] *= gain;
+  const left = rendered.getChannelData(0);
+  const right = rendered.getChannelData(1);
+  let mono = null;
+  if (channels === 1) {
+    mono = new Float32Array(left.length);
+    let peak = 0;
+    for (let i = 0; i < left.length; i++) {
+      const v = (left[i] + right[i]) * 0.5;
+      mono[i] = v;
+      peak = Math.max(peak, Math.abs(v));
+    }
+    if (!Number.isFinite(peak) || peak === 0) throw Error(t('audioInvalid'));
+    const gain = 0.85 / peak;
+    for (let i = 0; i < mono.length; i++) mono[i] *= gain;
+  } else {
+    let peak = 0;
+    for (let i = 0; i < left.length; i++) {
+      peak = Math.max(peak, Math.abs(left[i]), Math.abs(right[i]));
+    }
+    if (!Number.isFinite(peak) || peak === 0) throw Error(t('audioInvalid'));
+    const gain = 0.85 / peak;
+    for (let i = 0; i < left.length; i++) {
+      left[i] *= gain;
+      right[i] *= gain;
+    }
   }
   onProgress(55, t('audioEncoding'));
   return await new Promise((resolve, reject) => {
@@ -134,16 +155,23 @@ export async function renderAudio(score, mode, mix, preview, onProgress) {
       Math.max(180000, seconds * 500)
     );
     let offset = 0;
+    const total = left.length;
     const sendNext = () => {
-      if (offset === left.length) {
+      if (offset === total) {
         worker.postMessage({finish: true});
         return;
       }
-      const end = Math.min(offset + sr * 10, left.length);
-      const l = left.slice(offset, end),
-        r = right.slice(offset, end);
-      offset = end;
-      worker.postMessage({left: l, right: r}, [l.buffer, r.buffer]);
+      const end = Math.min(offset + sr * 10, total);
+      if (channels === 1) {
+        const l = mono.slice(offset, end);
+        offset = end;
+        worker.postMessage({left: l}, [l.buffer]);
+      } else {
+        const l = left.slice(offset, end);
+        const r = right.slice(offset, end);
+        offset = end;
+        worker.postMessage({left: l, right: r}, [l.buffer, r.buffer]);
+      }
     };
     worker.onmessage = ({data}) => {
       try {
@@ -152,7 +180,7 @@ export async function renderAudio(score, mode, mix, preview, onProgress) {
           return;
         }
         if (data.ready) {
-          onProgress(55 + (offset / left.length) * 44, t('audioEncoding'));
+          onProgress(55 + (offset / total) * 44, t('audioEncoding'));
           sendNext();
           return;
         }
@@ -164,6 +192,6 @@ export async function renderAudio(score, mode, mix, preview, onProgress) {
       }
     };
     worker.onerror = () => fail(Error(t('audioEncodeFail')));
-    worker.postMessage({sr});
+    worker.postMessage({sr, channels, kbps});
   });
 }

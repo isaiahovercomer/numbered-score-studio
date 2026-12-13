@@ -73,11 +73,16 @@ export function connectProjectSession({getScore, installScore, isBusy}) {
     });
   }
   function capture() {
-    if (restoring || !history) return;
+    if (restoring) return;
     clearTimeout(timer);
     try {
-      history.record(project());
-    } catch {}
+      const snap = project();
+      if (!history) history = createHistory(snap);
+      else history.record(snap);
+    } catch {
+      update();
+      return;
+    }
     update();
     persist();
   }
@@ -210,7 +215,11 @@ export function connectProjectSession({getScore, installScore, isBusy}) {
           conflict = true;
           setStatus('draftReadError');
         }
-        history = createHistory(project());
+        try {
+          history = createHistory(project());
+        } catch {
+          history = null;
+        }
         listVersions();
         update();
         if (!writeAllowed) setStatus('draftOtherTab');

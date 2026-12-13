@@ -6,16 +6,31 @@ export const UI_TEXT = {
     brandName: '譜間',
     brandSub: '簡譜音樂工作室',
     localBadge: '音訊轉譜與 Word 匯出 · 本機處理',
-    showTutorial: '使用教學',
+    showTutorial: '使用說明',
     loadExample: '載入範例',
     langToggleText: '中／EN',
     langToggleAria: '切換為英文介面',
-    eyebrow: '讓旋律成譜',
-    heroTitle: '把靈感，寫成一首歌。',
-    heroDesc: '從一段錄音或一張譜，走到可以編輯、演奏的詞譜。',
-    step1: '01 匯入',
-    step2: '02 校對',
-    step3: '03 匯出',
+    stepBarAria: '操作步驟',
+    step1: '① 匯入',
+    step2: '② 校對',
+    step3: '③ 下載',
+    unifiedDropTitle: '拖放檔案到這裡，或點選上傳',
+    unifiedDropMeta: '錄音（MP3/WAV/M4A）· 譜圖（PNG/JPG/WebP）· PDF 譜 · 樂譜 JSON · 歌詞 TXT',
+    importAdvancedSummary: '進階設定（譜種、弱起拍數、錄音分析方式與輸入說明）',
+    notationModeLabel: '譜種',
+    notationModeAuto: '自動',
+    notationModeNumbered: '簡譜',
+    notationModeStaff: '五線譜',
+    editToolsSummary: '工具（版本紀錄、復原重做、待校對清單、小節對聽）',
+    emptyTitle: '尚未載入樂譜',
+    emptyDesc: '請在步驟 ① 上傳錄音、譜圖、PDF 或 JSON，或直接建立空白樂譜／載入範例開始。',
+    createBlankBtn: '建立空白樂譜',
+    livePreviewHeading: '即時簡譜預覽',
+    livePreviewEmpty: '建立或匯入樂譜後，這裡會即時顯示詞譜預覽。',
+    wordSettingsSummary: 'Word 設定',
+    mp3SettingsSummary: 'MP3 設定',
+    errUnsupportedFile: '不支援此檔案格式。請選擇錄音（MP3/WAV/M4A）、圖片、PDF、JSON 或歌詞 TXT。',
+    errNoScoreYet: '請先匯入樂譜、建立空白樂譜或載入範例。',
     appToolsAria: '安裝與離線使用',
     appToolsTitle: '隨身工作室',
     offlineDefault: '在同一個瀏覽器接續詞譜草稿。',
@@ -37,9 +52,9 @@ export const UI_TEXT = {
     mobileNavAria: '工作區快速切換',
     navImport: '匯入',
     navEdit: '校對',
-    navExport: '匯出',
+    navExport: '下載',
     importAria: '匯入作品',
-    importHeading: '從這裏開始',
+    importHeading: '匯入',
     sourceTabsAria: '輸入來源',
     tabAudio: '錄音',
     tabImage: '譜圖',
@@ -55,6 +70,7 @@ export const UI_TEXT = {
     sourceBpmLabel: '速度 BPM',
     sourceBpmPlaceholder: '自動估計',
     pickupLabel: '弱起拍數',
+    optAuto: '自動',
     pickup0: '無弱起',
     pickup05: '半拍',
     pickup1: '一拍',
@@ -94,7 +110,7 @@ export const UI_TEXT = {
     helpAboutP3:
       '一般編曲不會上傳檔案。AI 讀譜會將選定圖片傳給網站後端及 OpenAI，請只提交你有權使用的內容。辨識結果仍須核對。',
     editAria: '校對詞譜',
-    editHeading: '校對你的詞譜',
+    editHeading: '校對',
     projectToolsAria: '草稿與版本',
     undoEdit: '復原',
     redoEdit: '重做',
@@ -144,7 +160,7 @@ export const UI_TEXT = {
     suggestChords: '＋ 建議伴奏和弦',
     chordSyntaxHint: '和弦可輸入 F@0 C7@2',
     colBar: '小節',
-    colChord: '和絃',
+    colChord: '和弦',
     colNotes: '簡譜音符與拍數',
     colBeats: '拍數',
     addBar: '＋ 新增小節',
@@ -152,8 +168,8 @@ export const UI_TEXT = {
     lyricImport: '匯入歌詞 TXT',
     lyricsLabel: '歌詞',
     lyricsPlaceholder: '每節之間空一行，可加「一、」「二、」。中文每字對應一個起音，連結延音不重複配字。',
-    exportAria: '匯出作品',
-    exportHeading: '帶走你的作品',
+    exportAria: '下載作品',
+    exportHeading: '下載',
     mixIntro: '留一份能繼續修改的詞譜，也留住此刻聽見的旋律。',
     wordOptionsSummary: 'Word 版式（預設：水流職事站官方標語歌）',
     wordPresetLabel: '版式',
@@ -171,23 +187,33 @@ export const UI_TEXT = {
     wordTempoLabel: '標題列顯示速度 ♩ = BPM（官方沒有）',
     wordWordingLabel: '匯出時套用官方用字（例如喫、甚麼、豫備、召會、能彀、作…；只改輸出，不改你的歌詞稿）',
     sheetPreview: '詞譜列印預覽',
-    exportWord: '下載可編輯 Word',
-    wordFontHint: '請在 Word 裝置安裝 01SMN 與標楷體。歌詞字數需與起音相符；長譜會自動分頁，不刪內容。',
+    exportWord: '下載 Word',
+    exportPdf: '下載 PDF',
+    pdfStatusRendering: '正在產生 PDF…',
+    pdfStatusDone: 'PDF 已下載。',
+    pdfPagesLabel: 'PDF 頁碼（例如 1、1,3-5 或 全部）',
+    pdfAllPages: '全部頁',
+    pdfLoadedStatus: '已載入 PDF（共 {pages} 頁），可調整頁碼後按「AI 讀譜」。',
+    pdfReadingPage: '正在轉圖並以 AI 讀取第 {page} 頁（{done}/{total}）…',
+    wordFontHint: '請用安裝 01SMN、標楷體與新細明體的 Word 開啟。歌詞字數需與起音相符；長譜會自動分頁，不刪內容。',
     auditionHeading: '試聽與演奏',
     durationLabel: '完整長度',
     previewBtn: '試聽前 8 小節',
+    sunoBtn: 'Suno 參考檔',
     renderBtn: '產生完整 MP3',
     statusReady: '調整好後，就可以開始聆聽。',
     downloadMp3: '下載 MP3',
     downloadPreviewMp3: '下載試聽 MP3',
     downloadFullMp3: '下載完整 MP3',
+    downloadSunoMp3: '下載 Suno 參考檔',
+    statusSunoDone: 'Suno 參考檔（單聲道 96 kbps）已完成並下載。',
     midiBtn: '下載 MIDI',
     musicxmlBtn: '下載 MusicXML',
     saveJsonBtn: '儲存樂譜',
     exportAudioHint: '調整設定後請重新產生音檔。輸出為取樣樂器演奏，沒有歌聲。',
     footerLeft: '譜間 · 讓靈感有譜可循。',
     footerRight: '實驗性辨識 · 請保留唱譜校對這一步。',
-    siteVersionHtml: '譜間簡譜工作室 v2.3.1（2026/12/13） · <a href="https://isaiah-hub.pages.dev/">網頁總覽</a>',
+    siteVersionHtml: '譜間簡譜工作室 v3.0.0（2026/12/13） · <a href="https://isaiah-hub.pages.dev/">網頁總覽</a>',
     secVerse: '主歌',
     secChorus: '副歌',
     partMelody: '鋼琴旋律',
@@ -199,14 +225,14 @@ export const UI_TEXT = {
     statusUpdated: '設定已更新，可以重新試聽。',
     durationNeedsFix: '待修正',
     barAriaPlay: '試聽{sec}第 {n} 小節原錄音',
-    barAriaChord: '{sec}第 {n} 小節和絃',
+    barAriaChord: '{sec}第 {n} 小節和弦',
     barAriaNotes: '{sec}第 {n} 小節音符',
     untitledScore: '未命名樂曲',
     untitledShort: '未命名',
     confirmReplace: '載入新樂譜會取代目前作品。請先下載 JSON 備份；確定繼續嗎？',
     errExampleLoad: '範例載入失敗',
     errRepeatsRange: '遍數請輸入 1–8。',
-    errFixInvalid: '請先修正標示有誤的音符或和絃。',
+    errFixInvalid: '請先修正標示有誤的音符或和弦。',
     statusLongRender: '長樂譜合成約需 1–3 分鐘，手機可能記憶體不足，建議用電腦。',
     statusPreviewDone: '前 8 小節已完成。喜歡這個音色，就產生完整版本。',
     statusFullDone: '完整演奏已完成，可以播放或下載。',
@@ -217,7 +243,7 @@ export const UI_TEXT = {
     errAiOffline: 'AI 讀譜需要網路；離線時仍可手動校對及匯出 Word。',
     statusAiReading: 'AI 正在讀取簡譜，約需 30–90 秒…',
     errAiUnavailable: '讀譜服務暫時無法使用。',
-    statusAiDone: 'AI 已完成讀譜。請對照圖片核對高低音、拍數與和絃後，再產生演奏。',
+    statusAiDone: 'AI 已完成讀譜。請對照圖片核對高低音、拍數與和弦後，再產生演奏。',
     errAiTimeout: '讀譜逾時，請稍後重試。',
     analysisCancelled: '分析已取消，原樂譜保留。',
     analysisDecoding: '正在解碼音訊，檔案不會上傳…',
@@ -307,7 +333,7 @@ export const UI_TEXT = {
     wordHintInlineFont: '標楷體 14 pt 歌詞（內文）',
     wordHintBoxesFont: '{font}歌詞',
     wordHintLine2: '深紅和弦／數字下標 · 詞譜整組置中',
-    wordStatusBase: 'Word 已產生。請用安裝 01SMN 與{font}的 Word 開啟；長譜可能分頁。',
+    wordStatusBase: 'Word 已產生。請用安裝 01SMN、標楷體與新細明體的 Word 開啟；長譜可能分頁。',
     wordStatusApplied: '已依官方用字輸出（只改輸出，原稿未動）：{changes}。',
     wordStatusNoChange: '官方用字檢查：沒有需要替換的詞。',
     wordStatusConfirm: '待確認（未自動替換）：{hints}。',
@@ -346,12 +372,27 @@ export const UI_TEXT = {
     loadExample: 'Example',
     langToggleText: '中／EN',
     langToggleAria: '切換為繁體中文',
-    eyebrow: 'MELODY TO SCORE',
-    heroTitle: 'Turn inspiration into a song.',
-    heroDesc: 'Go from a recording or sheet image to an editable, playable lyric score.',
-    step1: '01 Import',
-    step2: '02 Proofread',
-    step3: '03 Export',
+    stepBarAria: 'Workflow steps',
+    step1: '① Import',
+    step2: '② Proofread',
+    step3: '③ Download',
+    unifiedDropTitle: 'Drop a file here, or click to upload',
+    unifiedDropMeta: 'Audio (MP3/WAV/M4A) · Image (PNG/JPG/WebP) · PDF score · JSON score · Lyrics TXT',
+    importAdvancedSummary: 'Advanced settings (notation, pickup beats, audio analysis & tips)',
+    notationModeLabel: 'Score notation',
+    notationModeAuto: 'Auto',
+    notationModeNumbered: 'Numbered',
+    notationModeStaff: 'Staff',
+    editToolsSummary: 'Tools (versions, undo/redo, review list, bar audition)',
+    emptyTitle: 'No score loaded yet',
+    emptyDesc: 'Upload audio, an image, PDF, or JSON in step ①, or start from a blank score or example.',
+    createBlankBtn: 'New blank score',
+    livePreviewHeading: 'Live score preview',
+    livePreviewEmpty: 'Your numbered score preview will appear here as soon as a score is loaded.',
+    wordSettingsSummary: 'Word settings',
+    mp3SettingsSummary: 'MP3 settings',
+    errUnsupportedFile: 'Unsupported file type. Choose audio (MP3/WAV/M4A), image, PDF, JSON, or TXT.',
+    errNoScoreYet: 'Please import a score, create a blank score, or load the example first.',
     appToolsAria: 'Install and offline use',
     appToolsTitle: 'Portable Studio',
     offlineDefault: 'Continue your lyric score drafts in this browser.',
@@ -373,10 +414,10 @@ export const UI_TEXT = {
     offlinePreparing: 'Preparing offline studio and built-in instrument samples…',
     mobileNavAria: 'Workspace navigation',
     navImport: 'Import',
-    navEdit: 'Edit',
-    navExport: 'Export',
+    navEdit: 'Proofread',
+    navExport: 'Download',
     importAria: 'Import work',
-    importHeading: 'Start here',
+    importHeading: 'Import',
     sourceTabsAria: 'Input source',
     tabAudio: 'Audio',
     tabImage: 'Image',
@@ -392,6 +433,7 @@ export const UI_TEXT = {
     sourceBpmLabel: 'Tempo (BPM)',
     sourceBpmPlaceholder: 'Auto-estimate',
     pickupLabel: 'Pickup beats',
+    optAuto: 'Auto',
     pickup0: 'None',
     pickup05: '0.5 beat',
     pickup1: '1 beat',
@@ -442,7 +484,7 @@ export const UI_TEXT = {
       'Normal arrangement never uploads files. AI score reading sends the selected image to the backend ' +
       'and OpenAI—only submit content you have rights to use. Always proofread results.',
     editAria: 'Proofread lyric score',
-    editHeading: 'Proofread your score',
+    editHeading: 'Proofread',
     projectToolsAria: 'Drafts and versions',
     undoEdit: 'Undo',
     redoEdit: 'Redo',
@@ -507,8 +549,8 @@ export const UI_TEXT = {
     lyricsPlaceholder:
       'Leave a blank line between stanzas; marks like "1." or "一、" are allowed. ' +
       'One character per sounding note; tied continuations do not take a new character.',
-    exportAria: 'Export work',
-    exportHeading: 'Export your work',
+    exportAria: 'Download work',
+    exportHeading: 'Download',
     mixIntro: 'Take home an editable lyric score along with the melody you hear right now.',
     wordOptionsSummary: 'Word layout (default: LSM Official Banner Song)',
     wordPresetLabel: 'Layout preset',
@@ -528,18 +570,28 @@ export const UI_TEXT = {
       'Apply LSM official Chinese wording on export (e.g. 喫, 甚麼, 豫備, 召會, 能彀, 作…; ' +
       'export only, original lyrics unchanged)',
     sheetPreview: 'Print preview',
-    exportWord: 'Download editable Word',
+    exportWord: 'Download Word',
+    exportPdf: 'Download PDF',
+    pdfStatusRendering: 'Generating PDF…',
+    pdfStatusDone: 'PDF downloaded.',
+    pdfPagesLabel: 'PDF pages (e.g. 1, 1,3-5, or all)',
+    pdfAllPages: 'All pages',
+    pdfLoadedStatus: 'PDF loaded ({pages} pages). Choose pages and click AI Read Score.',
+    pdfReadingPage: 'Rendering & reading page {page} ({done}/{total})…',
     wordFontHint:
-      'Install 01SMN and DFKai-SB on the device running Word. Syllable count must match sounding notes; ' +
+      'Open with Word where 01SMN, DFKai-SB, and PMingLiU are installed. Syllable count must match sounding notes; ' +
       'long scores paginate automatically without trimming.',
     auditionHeading: 'Audition & playback',
     durationLabel: 'Full length',
     previewBtn: 'Preview first 8 bars',
+    sunoBtn: 'Suno reference',
     renderBtn: 'Render full MP3',
     statusReady: 'Ready to listen whenever you are.',
     downloadMp3: 'Download MP3',
     downloadPreviewMp3: 'Download preview MP3',
     downloadFullMp3: 'Download full MP3',
+    downloadSunoMp3: 'Download Suno reference MP3',
+    statusSunoDone: 'Suno reference MP3 (mono 96 kbps) is ready and downloaded.',
     midiBtn: 'Download MIDI',
     musicxmlBtn: 'Download MusicXML',
     saveJsonBtn: 'Save JSON',
@@ -547,7 +599,7 @@ export const UI_TEXT = {
     footerLeft: 'Pujian · Put every inspiration on the page.',
     footerRight: 'Experimental transcription · Always proofread by singing along.',
     siteVersionHtml:
-      'Pujian · Numbered Score Studio v2.3.1 (2026/12/13) · ' +
+      'Pujian · Numbered Score Studio v3.0.0 (2026/12/13) · ' +
       '<a href="https://isaiah-hub.pages.dev/">Website Overview</a>',
     secVerse: 'Verse',
     secChorus: 'Chorus',
@@ -668,7 +720,9 @@ export const UI_TEXT = {
     wordHintInlineFont: 'DFKai-SB 14 pt lyrics (inline)',
     wordHintBoxesFont: '{font} lyrics',
     wordHintLine2: 'Crimson chords / subscripts · centered lyric score',
-    wordStatusBase: 'Word file ready. Open with 01SMN and {font} installed; long scores paginate automatically.',
+    wordStatusBase:
+      'Word file ready. Open with Word where 01SMN, DFKai-SB, and PMingLiU are installed; ' +
+      'long scores paginate automatically.',
     wordStatusApplied: 'Official wording applied on export (draft unchanged): {changes}.',
     wordStatusNoChange: 'Official wording check: no replacements needed.',
     wordStatusConfirm: 'Please review (not auto-replaced): {hints}.',
@@ -699,69 +753,35 @@ export const UI_TEXT = {
 
 export const TOUR_STEPS_EN = [
   {
-    title: 'Choose your starting source',
+    title: '① Import: drop or pick a file',
     text:
-      'Audio transcribes a solo melody or estimates chords; Image loads a reference score for AI reading; ' +
-      'Data imports saved JSON. Always proofread bar by bar afterward.'
+      'Supports audio (MP3/WAV/M4A), score images, PDF scores, JSON scores, and TXT lyrics. ' +
+      'File type is detected automatically.'
   },
   {
-    title: 'Set title, key, and tempo',
+    title: 'Set title, key, meter, and tempo',
     text:
-      'Set song title, meter, and BPM here. Changing the key transposes the score; confirm the original key ' +
-      'and your target key first.'
+      'One shared set of song settings across the studio. Supports 4/4, 3/4, 2/4, and 6/8; ' +
+      'changing key transposes the score, and pickup beats live under Advanced settings.'
   },
   {
-    title: 'Proofread notes and chords bar by bar',
+    title: '② Proofread: edit on the left, live preview on the right',
     text:
-      'Separate notes with spaces, e.g. 1 2 3; 1:0.5 is half a beat. Place chords on beats like C7@2. ' +
-      'The beat total on the right helps spot incomplete bars.'
+      'Check chords (Dm6, Cadd9, D7sus4, C/E, etc.) and numbered notes bar by bar while watching ' +
+      'the live score preview update.'
   },
   {
-    title: 'Add lyrics and stanzas',
-    text:
-      'Paste lyrics or import TXT. Leave a blank line between stanzas; the diagnostic below checks ' +
-      'that every stanza matches the sounding notes.'
+    title: 'Tools drawer: versions, audition, and review list',
+    text: 'Undo/redo, version history, review checklist, bar audition, and chord suggestions are tucked neatly here.'
   },
   {
-    title: 'Save versions and keep drafts safe',
+    title: '③ Download Word and PDF scores',
     text:
-      'Valid scores auto-save in this browser. Undo/Redo steps back through edits; save up to 20 snapshots. ' +
-      'Download JSON regularly to move across devices.'
+      'Defaults to A4 official layout (01SMN 14pt, DFKai-SB lyrics, crimson subscript chords). ' +
+      'You can also download PDF, MP3, MIDI, and MusicXML.'
   },
   {
-    title: 'Download an editable Word lyric score',
-    text:
-      'Expand "Word layout" above to pick paper size and lyric layout, then export Word. ' +
-      'Install 01SMN and DFKai-SB on your Word device; long scores paginate automatically.'
-  },
-  {
-    title: 'Preview first, then export everything',
-    text:
-      'Preview the first 8 bars to check melody and arrangement, then render full MP3. ' +
-      'You can also export MIDI, MusicXML, and JSON. Reopen this guide anytime from the header.'
-  },
-  {
-    title: 'Add Pujian to your phone Home Screen',
-    text:
-      'Tap "Add to Home Screen" to install or view steps. Use the bottom bar on mobile to jump between ' +
-      'Import, Edit, and Export. Once "Ready for offline use" appears, you can edit and export Word offline.'
-  },
-  {
-    title: 'Click bar numbers to hear the recording',
-    text:
-      'After choosing an audio file, click any bar number on the left to audition it. ' +
-      'Use "Bar audition" to set intro offset, section pass, or loop a single bar.'
-  },
-  {
-    title: 'Track bars that need review',
-    text:
-      'Select a bar number or note field, choose Pitch, Beats, Chord, or Lyrics, and add it to the list. ' +
-      'Click an item to jump straight back, then mark Done. Set pass start times in "Bar audition" for interludes.'
-  },
-  {
-    title: 'Inspect print layout before downloading',
-    text:
-      'Open "Print preview" in Export to check estimated page count and zoom in on chords and lyrics. ' +
-      'Layout preset, paper size, and official wording follow your current Word settings.'
+    title: 'Expand Word and MP3 settings',
+    text: 'Open Word settings for paper size and wording, or MP3 settings for arrangement style and the 5-track mixer.'
   }
 ];

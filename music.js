@@ -19,14 +19,48 @@ export function formatNotes(notes,key){return notes.map(([p,d])=>{
  let degree=SCALE.indexOf(pc),alter='';if(degree<0){degree=SCALE.indexOf(pc-1);alter='#';}
  return `${alter}${degree+1}${oct>=0?"'".repeat(oct):','.repeat(-oct)}${d===1?'':':'+d}`;
 }).join(' ');}
-export function chordVoicing(symbol){
- const m=symbol.match(/^([A-G])([b#]?)(maj7|m7|m|7|dim|sus4|sus2|aug)?(?:\/([A-G])([b#]?))?$/);
- if(!m)throw Error(`不支援和絃「${symbol}」。可用 F、Bb、Dm、G7、Gm7、C/E 等。`);
- const natural={C:0,D:2,E:4,F:5,G:7,A:9,B:11},pc=(natural[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)+12)%12;
- const ints={'':[0,4,7],m:[0,3,7],7:[0,4,7,10],m7:[0,3,7,10],maj7:[0,4,7,11],dim:[0,3,6],sus4:[0,5,7],sus2:[0,2,7],aug:[0,4,8]}[m[3]||''];
- const tones=ints.map(i=>{let p=48+pc+i;while(p<52)p+=12;while(p>64)p-=12;return p;}).sort((a,b)=>a-b);
- let bp=m[4]?(natural[m[4]]+(m[5]==='#'?1:m[5]==='b'?-1:0)+12)%12:pc;
- return {bass:36+bp,tones};
+const CHORD_QUAL =
+  '7sus4|m7b5|madd9|mMaj7|mmaj7|maj9|maj7|add9|dim7|sus4|sus2|dim|aug|m9|m7|m6|m|9|7|6';
+const CHORD_RE = new RegExp(`^([A-G])([b#]?)(${CHORD_QUAL})?(?:\\/([A-G])([b#]?))?$`);
+const CHORD_INTERVALS = {
+  '': [0, 4, 7],
+  m: [0, 3, 7],
+  7: [0, 4, 7, 10],
+  m7: [0, 3, 7, 10],
+  maj7: [0, 4, 7, 11],
+  dim: [0, 3, 6],
+  dim7: [0, 3, 6, 9],
+  m7b5: [0, 3, 6, 10],
+  aug: [0, 4, 8],
+  sus2: [0, 2, 7],
+  sus4: [0, 5, 7],
+  '7sus4': [0, 5, 7, 10],
+  6: [0, 4, 7, 9],
+  m6: [0, 3, 7, 9],
+  9: [0, 4, 7, 10, 14],
+  m9: [0, 3, 7, 10, 14],
+  maj9: [0, 4, 7, 11, 14],
+  add9: [0, 4, 7, 14],
+  madd9: [0, 3, 7, 14],
+  mMaj7: [0, 3, 7, 11],
+  mmaj7: [0, 3, 7, 11]
+};
+export function chordVoicing(symbol) {
+  const m = String(symbol).match(CHORD_RE);
+  if (!m) throw Error(`不支援和弦「${symbol}」。可用 F、Bb、Dm、G7、Dm6、Cadd9、D7sus4、C/E 等。`);
+  const natural = {C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11};
+  const pc = (natural[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + 12) % 12;
+  const ints = CHORD_INTERVALS[m[3] || ''];
+  const tones = ints
+    .map(i => {
+      let p = 48 + pc + i;
+      while (p < 52) p += 12;
+      while (p > 64) p -= 12;
+      return p;
+    })
+    .sort((a, b) => a - b);
+  const bp = m[4] ? (natural[m[4]] + (m[5] === '#' ? 1 : m[5] === 'b' ? -1 : 0) + 12) % 12 : pc;
+  return {bass: 36 + bp, tones};
 }
 export function validateScore(s){
  if(!s||typeof s!=='object'||!s.sections||!Array.isArray(s.form)||!s.form.length)throw Error('樂譜缺少 sections 或 form。');
@@ -66,7 +100,10 @@ export function arrange(s,mode='ensemble',mix={},preview=false){
   if(mode!=='melody'){
    if(!b.chord){if(b.lastSegment)count++;continue;}
    let c=s.chords?.[b.chord]||chordVoicing(b.chord);
-   if(!Number.isInteger(c.bass)||!Array.isArray(c.tones)||c.tones.length<3||c.tones.length>5||![c.bass,...c.tones].every(p=>Number.isInteger(p)&&p>=24&&p<=96))throw Error(`和絃 ${b.chord} 音高無效。`);
+   if (!Number.isInteger(c.bass) || !Array.isArray(c.tones) || c.tones.length < 3 || c.tones.length > 5 ||
+       ![c.bass, ...c.tones].every(p => Number.isInteger(p) && p >= 24 && p <= 96)) {
+    throw Error(`和弦 ${b.chord} 音高無效。`);
+   }
    const tones=[...c.tones].sort((a,b)=>a-b),level=Math.min(1.2,Math.max(.5,Number(f.intensity)||.9));
    if(mode==='block'){
     add('arpeggio',c.bass,base,beats*.9,.34*level,-.2);

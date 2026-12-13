@@ -6,19 +6,21 @@ import {diagnoseLyrics, formatDiagnosis} from './lyrics-diagnose.js';
 import {t, isEn, translateLyricText, translateMessage, onLangChange} from './i18n.js';
 
 export function connectLyrics({getScore, installScore, status}) {
+  async function importLyricFile(f) {
+    if (!f) return;
+    if (f.size > 100000) throw Error(t('lyricsTooBig'));
+    let text = (await f.text()).replace(/^\uFEFF/, '');
+    const s = getScore();
+    if (text.trimStart().startsWith(s.title + '\n') || text.trimStart().startsWith(s.title + '\r\n'))
+      text = text.trimStart().slice(s.title.length).trimStart();
+    if (s.lyrics?.trim() && !confirm(t('lyricsConfirmReplace'))) return;
+    s.lyrics = text;
+    installScore(s);
+    updateCount();
+  }
   $('lyricFile').onchange = async e => {
     try {
-      const f = e.target.files[0];
-      if (!f) return;
-      if (f.size > 100000) throw Error(t('lyricsTooBig'));
-      let text = (await f.text()).replace(/^\uFEFF/, '');
-      const s = getScore();
-      if (text.trimStart().startsWith(s.title + '\n') || text.trimStart().startsWith(s.title + '\r\n'))
-        text = text.trimStart().slice(s.title.length).trimStart();
-      if (s.lyrics?.trim() && !confirm(t('lyricsConfirmReplace'))) return;
-      s.lyrics = text;
-      installScore(s);
-      updateCount();
+      await importLyricFile(e.target.files[0]);
     } catch (e) {
       status(translateMessage(e.message), true);
     } finally {
@@ -40,11 +42,12 @@ export function connectLyrics({getScore, installScore, status}) {
         : t('lyricsCountNone', {attacks: count});
       $('lyricDiag').textContent = translateLyricText(formatDiagnosis(diagnoseLyrics(s)));
     } catch {
-      $('lyricDiag').textContent = '';
+      if ($('lyricCount')) $('lyricCount').textContent = '';
+      if ($('lyricDiag')) $('lyricDiag').textContent = '';
     }
   }
   $('lyrics').addEventListener('input', updateCount);
   document.addEventListener('scorechange', updateCount);
   onLangChange(updateCount);
-  return {updateCount};
+  return {updateCount, importLyricFile};
 }

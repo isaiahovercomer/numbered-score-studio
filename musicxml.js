@@ -43,11 +43,25 @@ const KINDS = {
   m7: ['minor-seventh', 'm7'],
   maj7: ['major-seventh', 'maj7'],
   dim: ['diminished', 'dim'],
-  sus4: ['suspended-fourth', 'sus4'],
+  dim7: ['diminished-seventh', 'dim7'],
+  m7b5: ['half-diminished', 'm7b5'],
+  aug: ['augmented', 'aug'],
   sus2: ['suspended-second', 'sus2'],
-  aug: ['augmented', 'aug']
+  sus4: ['suspended-fourth', 'sus4'],
+  '7sus4': ['dominant', '7sus4'],
+  6: ['major-sixth', '6'],
+  m6: ['minor-sixth', 'm6'],
+  9: ['dominant-ninth', '9'],
+  m9: ['minor-ninth', 'm9'],
+  maj9: ['major-ninth', 'maj9'],
+  add9: ['major', 'add9'],
+  madd9: ['minor', 'madd9'],
+  mMaj7: ['major-minor', 'mMaj7'],
+  mmaj7: ['major-minor', 'mmaj7']
 };
-const CHORD_RE = /^([A-G])([b#]?)(maj7|m7|m|7|dim|sus4|sus2|aug)?(?:\/([A-G])([b#]?))?$/;
+const CHORD_QUAL =
+  '7sus4|m7b5|madd9|mMaj7|mmaj7|maj9|maj7|add9|dim7|sus4|sus2|dim|aug|m9|m7|m6|m|9|7|6';
+const CHORD_RE = new RegExp(`^([A-G])([b#]?)(${CHORD_QUAL})?(?:\\/([A-G])([b#]?))?$`);
 // XML 1.0 不合法字元（含孤立代理字元）一律移除，避免從 PDF／網頁貼上的控制字元造成壞檔。
 const ILLEGAL = new RegExp(
   [
@@ -103,7 +117,7 @@ const alterOf = c => (c === '#' ? 1 : c === 'b' ? -1 : 0);
 
 function harmony(symbol, offset) {
   const m = String(symbol).match(CHORD_RE);
-  if (!m) throw Error(`不支援和絃「${symbol}」。可用 F、Bb、Dm、G7、Gm7、C/E 等。`);
+  if (!m) throw Error(`不支援和弦「${symbol}」。可用 F、Bb、Dm、G7、Dm6、Cadd9、D7sus4、C/E 等。`);
   const [kind, text] = KINDS[m[3] || ''];
   return el(
     'harmony',

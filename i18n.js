@@ -1,4 +1,4 @@
-// 介面語言偵測、切換與翻譯工具：首選 zh-* 顯示繁體中文，其餘一律顯示英文。
+// 介面語言與翻譯工具：預設一律繁體中文，僅於使用者手動切換並存入 localStorage 時切換英文。
 import {UI_TEXT} from './i18n-dict.js';
 
 export const LANG_KEY = 'lang';
@@ -12,10 +12,8 @@ export function normalizeLang(value) {
   return null;
 }
 
-export function detectLanguage(nav = globalThis.navigator) {
-  const raw = Array.isArray(nav?.languages) && nav.languages.length ? nav.languages : [nav?.language];
-  const first = raw.find(item => typeof item === 'string' && item.trim());
-  return first && /^zh(?:[-_]|$)/i.test(first.trim()) ? 'zh-Hant' : 'en';
+export function detectLanguage() {
+  return 'zh-Hant';
 }
 
 export function readSavedLanguage(storage = globalThis.localStorage) {
@@ -26,8 +24,8 @@ export function readSavedLanguage(storage = globalThis.localStorage) {
   }
 }
 
-export function resolveLanguage({storage = globalThis.localStorage, navigator: nav = globalThis.navigator} = {}) {
-  return readSavedLanguage(storage) || detectLanguage(nav);
+export function resolveLanguage({storage = globalThis.localStorage} = {}) {
+  return readSavedLanguage(storage) || 'zh-Hant';
 }
 
 const isBrowser = () => typeof document !== 'undefined' && !!document.documentElement;
@@ -147,8 +145,8 @@ export function translateMessage(text) {
   if ((m = s.match(/^無法讀取音符「(.+)」，例如 1:0\.5 或 5,。$/))) {
     return `Cannot parse note "${m[1]}". Use notation like 1:0.5 or 5,.`;
   }
-  if ((m = s.match(/^不支援和絃「(.+)」。可用 F、Bb、Dm、G7、Gm7、C\/E 等。$/))) {
-    return `Unsupported chord "${m[1]}". Examples: F, Bb, Dm, G7, Gm7, C/E.`;
+  if ((m = s.match(/^不支援和弦「(.+)」。可用 F、Bb、Dm、G7、Dm6、Cadd9、D7sus4、C\/E 等。$/))) {
+    return `Unsupported chord "${m[1]}". Examples: F, Bb, Dm, G7, Dm6, Cadd9, D7sus4, C/E.`;
   }
   if ((m = s.match(/^找不到段落 (.+)。$/))) return `Section "${m[1]}" not found.`;
   if ((m = s.match(/^(.+) 第 (\d+) 小節沒有音符。$/))) {
@@ -163,7 +161,7 @@ export function translateMessage(text) {
   if ((m = s.match(/^單次輸出上限為 (\d+) 分鐘、(\d+) 小節。請減少遍數。$/))) {
     return `Single export limit is ${m[1]} min and ${m[2]} bars. Reduce repeats.`;
   }
-  if ((m = s.match(/^和絃 (.+) 音高無效。$/))) return `Chord ${m[1]} has invalid pitches.`;
+  if ((m = s.match(/^和弦 (.+) 音高無效。$/))) return `Chord ${m[1]} has invalid pitches.`;
   if ((m = s.match(/^音符數超過 (\d+) 上限，請剪短錄音後再試。$/))) {
     return `Note count exceeds limit (${m[1]}). Trim the recording and retry.`;
   }
@@ -258,7 +256,7 @@ export function applyDomTranslations(doc = document) {
 }
 
 export function setLang(lang, {persist = true, doc = globalThis.document, storage = globalThis.localStorage} = {}) {
-  const next = normalizeLang(lang) || 'en';
+  const next = normalizeLang(lang) || 'zh-Hant';
   currentLang = next;
   if (persist) {
     try {

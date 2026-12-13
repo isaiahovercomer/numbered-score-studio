@@ -43,7 +43,7 @@ export function connectChords({getScore, installScore, status, download, chordSt
           JSON.stringify(
             {
               method: 'browser-chroma-template-experimental',
-              bpm: Number($('sourceBpm').value),
+              bpm: Number($('sourceBpm')?.value ?? $('bpm')?.value),
               chords: chordState.timeline
             },
             null,
@@ -59,8 +59,9 @@ export function connectChords({getScore, installScore, status, download, chordSt
       const s = getScore(),
         offset = Number($('alignmentOffset').value);
       if (!Number.isFinite(offset) || offset < 0) throw Error(t('chordsBadOffset'));
-      if (s.key !== $('sourceKey').value || s.bpm !== Number($('sourceBpm').value))
-        throw Error(t('chordsMismatch'));
+      const srcKey = $('sourceKey')?.value || $('key')?.value;
+      const srcBpm = Number($('sourceBpm')?.value ?? $('bpm')?.value);
+      if (s.key !== srcKey || s.bpm !== srcBpm) throw Error(t('chordsMismatch'));
       if (!chordState.timeline.length) throw Error(t('chordsEmpty'));
       if (
         Object.values(s.sections)

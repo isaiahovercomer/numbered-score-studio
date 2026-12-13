@@ -1,5 +1,6 @@
 // Word 匯出面板：版式選項、說明文字、匯出與官方用字回報。
 import {connectSheetPreview} from './sheet-preview.js';
+import {exportScorePdfBlob} from './pdf-export.js';
 import {wordBlob, layout, PRESETS, PAPERS, wordingHints, wordingChanges, describeChanges} from './word-export.js';
 import {$} from './dom.js';
 import {explainLyricError} from './lyrics-diagnose.js';
@@ -72,10 +73,28 @@ export function connectWordExport({getScore, status, download}) {
       status(translateMessage(s ? explainLyricError(e, s) : e.message), true);
     }
   };
+  const pdfBtn = $('exportPdf');
+  if (pdfBtn) {
+    pdfBtn.onclick = async () => {
+      let s;
+      try {
+        s = getScore();
+        const o = wordOptions();
+        status(t('pdfStatusRendering'));
+        const blob = await exportScorePdfBlob(s, o);
+        const safe = (s.title || '詞譜').replace(/[<>:"/\\|?*\x00-\x1F]/g, '_').slice(0, 70);
+        download(blob, safe + '.pdf');
+        status(t('pdfStatusDone'));
+      } catch (e) {
+        status(translateMessage(s ? explainLyricError(e, s) : e.message), true);
+      }
+    };
+  }
   connectSheetPreview({
     getScore,
     options: wordOptions,
     download: () => $('exportWord').click(),
     report: (e, score) => status(translateMessage(score ? explainLyricError(e, score) : e.message), true)
   });
+  return {wordOptions};
 }
