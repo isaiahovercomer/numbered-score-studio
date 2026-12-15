@@ -323,6 +323,35 @@
           <button id="sheetPreview" class="quiet" data-kind="export" type="button" data-i18n="sheetPreview">詞譜列印預覽</button>
         </div>
 
+        <details class="mp3-options" id="singing">
+          <summary data-i18n="singTitle">人聲試唱 · 中文</summary>
+          <p class="hint" data-i18n="singHint">依譜面順序每節唱一次。預設為電子合成音，歌詞以空行分節。</p>
+          <div class="settings-grid">
+            <label><span data-i18n="singVerse">節次（0 唱全部）</span>
+              <input type="number" min="0" value="0" id="singVerse">
+            </label>
+            <label><span data-i18n="singMode">伴奏</span>
+              <select id="singMode">
+                <option value="arpeggio" data-i18n="modeArpeggio">鋼琴分解和弦</option>
+                <option value="melody" data-i18n="singSolo">清唱</option>
+              </select>
+            </label>
+          </div>
+          <label><span data-i18n="singEdit">試唱拼音（選填，填寫後優先使用）</span>
+            <textarea id="singText" rows="3" spellcheck="false" placeholder="zhu ye su -"></textarea>
+          </label>
+          <p class="hint" data-i18n="singGuide">一音一個無聲調拼音，用空格分開，延唱填 -，空行分節。清空後恢復使用歌詞。</p>
+          <div class="export-actions">
+            <button type="button" id="singFill" class="quiet" data-kind="tool" data-i18n="singFill">從歌詞填入拼音</button>
+            <button type="button" id="singUst" class="quiet" data-kind="export" data-i18n="singUst">下載 OpenUtau UST</button>
+          </div>
+          <details>
+            <summary data-i18n="singSamples">自備音色（選填）</summary>
+            <p class="hint" data-i18n="singSampleHint">每個 WAV 錄一個音，依拼音命名如 ai.wav，最長 3 秒。缺少的音用電子音補唱。</p>
+            <input type="file" id="singFiles" accept=".wav" multiple aria-label="WAV">
+          </details>
+          <button type="button" id="singGo" class="primary" data-kind="audio" data-i18n="singGo">產生試唱 MP3</button>
+        </details>
         <progress id="progress" value="0" max="100" hidden></progress>
         <p id="status" role="status" aria-live="polite" data-i18n="statusReady">調整好後，就可以開始聆聽。</p>
         <audio id="player" controls hidden></audio>
@@ -402,7 +431,7 @@
             </label>
           </div>
           <div id="mixer" class="mixer-grid"></div>
-          <p class="hint" data-i18n="exportAudioHint">調整設定後請重新產生音檔。輸出為取樣樂器演奏，沒有歌聲。</p>
+          <p class="hint" data-i18n="exportAudioHint">調整設定後請重新產生音檔。純樂器輸出不含試唱。</p>
         </details>
       </section>
     </div>
@@ -411,7 +440,7 @@
       <span data-i18n="footerLeft">譜間 · 讓靈感有譜可循。</span>
       <span id="offlineStatus" role="status" data-i18n="offlineDefault">在同一個瀏覽器接續詞譜草稿。</span>
     </footer>
-    <p class="site-version" data-i18n-html="siteVersionHtml">譜間簡譜工作室 v3.0.0（2026/12/13） · <a href="https://isaiah-hub.pages.dev/">網頁總覽</a></p>
+    <p class="site-version" data-i18n-html="siteVersionHtml">譜間簡譜工作室 v3.1.0（2026/12/15） · <a href="https://isaiah-hub.pages.dev/">網頁總覽</a></p>
   </main>
 
   <script type="module" src="app.js"></script>

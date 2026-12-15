@@ -1,5 +1,5 @@
 // 功能導覽步驟：只在點擊頂列「使用說明」時開啟，不於首次開頁自動彈出。
-export const TOUR_VERSION = 6;
+export const TOUR_VERSION = 7;
 export const TOUR_KEY = 'numbered-score-studio.tour-version';
 export const TOUR_STEPS = [
   {
@@ -37,6 +37,12 @@ export const TOUR_STEPS = [
     target: '.mp3-options',
     title: '展開 Word 與 MP3 設定',
     text: '需要調整紙張（A4／Letter）、官方用字、編曲風格或五軌混音滑桿時，展開對應設定區即可。'
+  },
+  {
+    since: 7,
+    target: '#singing',
+    title: '中文人聲試唱',
+    text: '在下載區校對拼音，選清唱或鋼琴伴奏，產生試唱 MP3 或匯出 OpenUtau 檔案。'
   }
 ];
 export function tourSteps(seen, version = TOUR_VERSION, steps = TOUR_STEPS) {
