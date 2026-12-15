@@ -272,6 +272,8 @@ function installScore(s, keepAlignment = false) {
   $('key').value = score.key;
   $('meter').value = score.meter.join('/');
   $('bpm').value = score.bpm;
+  $('singText').value = '';
+  $('singVerse').value = '0';
   $('lyrics').value = score.lyrics || '';
   $('warnings').textContent = (score.warnings || []).join('\n');
   const secs = Object.keys(score.sections);
@@ -535,7 +537,7 @@ onLangChange(() => {
   if (!config.recognitionEndpoint) $('aiInfo').textContent = t('aiInfoDisabled');
   if (lastPreviewMode !== null) {
     $('download').textContent =
-      lastPreviewMode === 'suno'
+      lastPreviewMode === 'sing' ? t('singDownload') : lastPreviewMode === 'suno'
         ? t('downloadSunoMp3')
         : lastPreviewMode
           ? t('downloadPreviewMp3')
@@ -603,6 +605,7 @@ $('finalChorus').onchange = form;
 $('mode').onchange = changed;
 $('lyrics').oninput = () => {
   if (!score) return;
+  if (lastPreviewMode === 'sing') invalidate();
   score.lyrics = $('lyrics').value;
   session?.schedule();
   scheduleLivePreview();
@@ -630,6 +633,57 @@ for (const id of ['wordPreset', 'wordPaper', 'wordMarks', 'wordTempo', 'wordWord
 }
 
 $('preview').onclick = () => render(true);
+$('singFill').onclick = async () => {
+  try {
+    const {autoLines} = await import('./singing.js');
+    const lines = autoLines(currentScore().lyrics);
+    if (!lines.length) throw Error(t('singMissing'));
+    $('singText').value = lines.map(a => a.join(' ')).join('\n\n');
+    invalidate();
+  } catch (e) {
+    status(e.message, true);
+  }
+};
+for (const id of ['singVerse', 'singText', 'singFiles', 'singMode']) $(id).oninput = invalidate;
+
+async function sing(ust) {
+  if (busy) return;
+  try {
+    const s = currentScore();
+    lock(true);
+    const {singingPlan, ustFile, renderVoice} = await import('./singing.js');
+    const plan = singingPlan(s, Number($('singVerse').value), $('singText').value);
+    if (ust) {
+      download(new Blob([ustFile(plan)], {type: 'text/plain'}), safeName() + '.ust');
+      return;
+    }
+    invalidate();
+    $('progress').hidden = false;
+    status(t('singWorking'));
+    const voice = await renderVoice(plan, $('singFiles').files, n => { $('progress').value = n * 30; });
+    const blob = await renderAudio(plan.song, $('singMode').value, {melody: 0, arpeggio: 0.65}, false,
+      (v, msg) => {
+        $('progress').value = 30 + 0.7 * v;
+        status(msg);
+      }, {voice});
+    playUrl = URL.createObjectURL(blob);
+    $('player').src = playUrl;
+    $('player').hidden = false;
+    $('download').href = playUrl;
+    $('download').download = safeName() + '_試唱.mp3';
+    $('download').textContent = t('singDownload');
+    $('download').hidden = false;
+    lastPreviewMode = 'sing';
+    status(t('singReady'));
+  } catch (e) {
+    status(e.message, true);
+  } finally {
+    lock(false);
+    $('progress').hidden = true;
+  }
+}
+$('singGo').onclick = () => sing(false);
+$('singUst').onclick = () => sing(true);
 $('render').onclick = () => render(false);
 $('sunoExport').onclick = () => renderSuno();
 $('midi').onclick = () => {

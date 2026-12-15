@@ -20,10 +20,10 @@ export async function renderAudio(score, mode, mix, preview, onProgress, encodeO
       ? Math.round(encodeOptions.kbps)
       : 192;
   const {ev, seconds} = arrange(score, mode, mix, preview);
-  if (!ev.length) throw Error(t('audioMuted'));
+  if (!ev.length && !encodeOptions.voice) throw Error(t('audioMuted'));
   context ??= new AudioContext();
   await context.resume();
-  if (!manifest) {
+  if (!manifest && ev.length) {
     const response = await fetch('./samples.json');
     if (!response.ok) throw Error(t('audioManifestFail'));
     manifest = await response.json();
@@ -57,6 +57,15 @@ export async function renderAudio(score, mode, mix, preview, onProgress, encodeO
   const master = offline.createGain();
   master.gain.value = 0.65;
   master.connect(offline.destination);
+  if (encodeOptions.voice) {
+    const {out, sr: rate} = encodeOptions.voice;
+    const buffer = offline.createBuffer(1, out.length, rate);
+    buffer.copyToChannel(out, 0);
+    const source = offline.createBufferSource();
+    source.buffer = buffer;
+    source.connect(master);
+    source.start(0);
+  }
   const sec = 60 / score.bpm;
   const schedule = event => {
     const sample = sampleFor(event),
