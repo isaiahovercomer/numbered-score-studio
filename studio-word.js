@@ -20,9 +20,11 @@ export function connectWordExport({getScore, status, download}) {
     const o = wordOptions(),
       p = PRESETS[o.preset];
     const fontDesc =
-      o.lyricLayout === 'inline'
-        ? t('wordHintInlineFont')
-        : t('wordHintBoxesFont', {font: formatFontName(p.textFont)});
+      o.lyricLayout === 'continuous'
+        ? t('wordHintContinuousFont')
+        : o.lyricLayout === 'inline'
+          ? t('wordHintInlineFont')
+          : t('wordHintBoxesFont', {font: formatFontName(p.textFont)});
     $('wordHint').innerHTML =
       t('wordHintLine1', {paper: PAPERS[o.paper].name, fontDesc}) + '<br>' + t('wordHintLine2');
     for (const warning of lastWarnings) {

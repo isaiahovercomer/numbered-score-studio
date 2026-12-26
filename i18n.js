@@ -1,4 +1,4 @@
-// 介面語言與翻譯工具：預設一律繁體中文，僅於使用者手動切換並存入 localStorage 時切換英文。
+// 介面語言與翻譯工具：已儲存的手動偏好優先，否則依系統首選語言（zh 開頭為繁中，其他為英文）。
 import {UI_TEXT} from './i18n-dict.js';
 
 export const LANG_KEY = 'lang';
@@ -12,8 +12,13 @@ export function normalizeLang(value) {
   return null;
 }
 
-export function detectLanguage() {
-  return 'zh-Hant';
+// 依系統「首選」語言：navigator.languages[0]（沒有時用 navigator.language）以 zh 開頭為繁中，其他為英文；
+// 完全取不到語言資訊時維持繁中。
+export function detectLanguage(nav = globalThis.navigator) {
+  const list = Array.isArray(nav?.languages) ? nav.languages : [];
+  const primary = list.length ? list[0] : nav?.language;
+  if (typeof primary !== 'string' || !primary.trim()) return 'zh-Hant';
+  return /^zh(?:[-_]|$)/i.test(primary.trim()) ? 'zh-Hant' : 'en';
 }
 
 export function readSavedLanguage(storage = globalThis.localStorage) {
@@ -24,8 +29,8 @@ export function readSavedLanguage(storage = globalThis.localStorage) {
   }
 }
 
-export function resolveLanguage({storage = globalThis.localStorage} = {}) {
-  return readSavedLanguage(storage) || 'zh-Hant';
+export function resolveLanguage({storage = globalThis.localStorage, navigator = globalThis.navigator} = {}) {
+  return readSavedLanguage(storage) || detectLanguage(navigator);
 }
 
 const isBrowser = () => typeof document !== 'undefined' && !!document.documentElement;

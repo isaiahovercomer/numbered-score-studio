@@ -20,14 +20,23 @@ const TNR = {
   '+': 564,
   '#': 500
 };
+// 拆解和弦符號為顯示片段：所有數字皆標記為 digit（一律下標，絕不上標）；♯／♭ 標記為 accidental。
+export function tokenizeChord(label) {
+  return String(label ?? '')
+    .split(/(\d+|[\u266F\u266D])/)
+    .filter(Boolean)
+    .map(text => ({
+      text,
+      kind: /^\d+$/.test(text) ? 'digit' : /^[\u266F\u266D]$/.test(text) ? 'accidental' : 'text'
+    }));
+}
 export function chordTextWidth(label, pt = 10) {
   const units = [...label].reduce((n, c) => n + (/\d|[♯♭]/.test(c) ? 500 * 0.65 : (TNR[c] ?? 600)), 0);
   return (units * pt) / 1000;
 }
 // 每行先由左向右錯開；總寬可容納時才在行尾回推。回傳順序與輸入一致，不修改輸入。
 export function staggerChords(items, {gap = 2, right = Infinity} = {}) {
-  const sorted = items.map((c, i) => ({...c, i, w: chordTextWidth(c.label)}))
-    .sort((a, b) => a.cx - b.cx || a.i - b.i);
+  const sorted = items.map((c, i) => ({...c, i, w: chordTextWidth(c.label)})).sort((a, b) => a.cx - b.cx || a.i - b.i);
   let edge = -Infinity;
   for (const c of sorted) {
     const left = c.cx - c.w / 2;

@@ -1,6 +1,7 @@
 // 直接下載 PDF：不依賴外部字型，將詞譜預覽逐頁繪製到 canvas 後封裝為最小 %PDF-1.4 文件。
 import {previewPages} from './preview-score.js';
 import {drawNotes} from './preview-notes.js';
+import {widths} from './font-metrics.js';
 
 export const PDF_PAPERS = {
   a4: {w: 595.28, h: 841.89, name: 'A4'},
@@ -124,7 +125,7 @@ export function dataUrlToBytes(dataUrl) {
   return out;
 }
 
-function canvasFont(fontName, size) {
+function canvasFont(fontName, size, bold = false) {
   const family =
     fontName === '標楷體'
       ? '"DFKai-SB", "BiauKai", "Kaiti TC", "STKaiti", serif'
@@ -133,14 +134,14 @@ function canvasFont(fontName, size) {
         : fontName === 'Times New Roman'
           ? '"Times New Roman", Times, Georgia, serif'
           : `"${fontName}", serif`;
-  return `${size}px ${family}`;
+  return `${bold ? 'bold ' : ''}${size}px ${family}`;
 }
 
 function drawRunsOnCanvas(ctx, runs, x, baseline, anchor = 'start') {
   const measured = runs.map(r => {
     const scale = r.shift ? 0.65 : 1;
     const sz = r.size * scale;
-    const font = canvasFont(r.font || 'serif', sz);
+    const font = canvasFont(r.font || 'serif', sz, r.bold);
     ctx.font = font;
     return {...r, sz, font, width: ctx.measureText(r.text).width};
   });
@@ -155,6 +156,7 @@ function drawRunsOnCanvas(ctx, runs, x, baseline, anchor = 'start') {
     ctx.fillText(r.text, cursor, baseline + dy);
     cursor += r.width;
   }
+  return totalWidth;
 }
 
 function paintGroupOnCanvas(ctx, group, useLocalFont) {
@@ -229,8 +231,40 @@ function paintGroupOnCanvas(ctx, group, useLocalFont) {
         );
       }
     }
-    for (const {x, anchor, run} of p.chunks) {
-      drawRunsOnCanvas(ctx, [run], x, y + run.size, anchor);
+    for (const chunk of p.chunks) {
+      const list = chunk.runs || [chunk.run];
+      if (list.length === 1 && !chunk.isScore) {
+        drawRunsOnCanvas(ctx, list, chunk.x, y + list[0].size, chunk.anchor);
+        continue;
+      }
+      let cx = chunk.x;
+      let buf = [];
+      const flushBuf = () => {
+        if (!buf.length) return;
+        cx += drawRunsOnCanvas(ctx, buf, cx, y + buf[0].size, 'start');
+        buf = [];
+      };
+      for (const r of list) {
+        if (r.font === '01SMN' && /^ +$/.test(r.text)) {
+          flushBuf();
+          cx += r.text.length * 0.5 * r.size;
+        } else if (r.font === '01SMN') {
+          flushBuf();
+          if (useLocalFont) {
+            ctx.font = `${r.size}px Preview01SMN, serif`;
+            ctx.fillStyle = '#111111';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'alphabetic';
+            ctx.fillText(r.text, cx, y + 15);
+          } else {
+            drawNotes(r.text, cx, y, draw);
+          }
+          cx += [...r.text].reduce((n, ch) => n + (widths[ch] ?? 1), 0) * r.size;
+        } else {
+          buf.push(r);
+        }
+      }
+      flushBuf();
     }
     y += p.line + p.after;
   }
