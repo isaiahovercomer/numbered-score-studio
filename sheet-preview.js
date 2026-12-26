@@ -1,5 +1,6 @@
 import {previewPages} from './preview-score.js';
 import {drawNotes} from './preview-notes.js';
+import {widths} from './font-metrics.js';
 import {t, translateMessage, onLangChange} from './i18n.js';
 const ns = 'http://www.w3.org/2000/svg';
 function node(tag, attrs = {}, parent) {
@@ -49,16 +50,14 @@ function paint(svg, group, font) {
     const tNode = node('text', {x, y: baseline, 'text-anchor': anchor, 'xml:space': 'preserve'}, svg);
     for (const r of runs) {
       const shift = r.shift === 'subscript' ? 'sub' : r.shift === 'superscript' ? 'super' : 'baseline';
-      node(
-        'tspan',
-        {
-          'font-size': r.size * (r.shift ? 0.65 : 1),
-          'baseline-shift': shift,
-          fill: r.color,
-          'font-family': r.font + ', serif'
-        },
-        tNode
-      ).textContent = r.text;
+      const attrs = {
+        'font-size': r.size * (r.shift ? 0.65 : 1),
+        'baseline-shift': shift,
+        fill: r.color,
+        'font-family': r.font + ', serif'
+      };
+      if (r.bold) attrs['font-weight'] = 'bold';
+      node('tspan', attrs, tNode).textContent = r.text;
     }
   }
   for (const p of group.row) {
@@ -79,7 +78,45 @@ function paint(svg, group, font) {
       } else if (r)
         textRuns(s.runs, s.x + (s.center ? s.w / 2 : 0), y + s.y + r.size, s.center ? 'middle' : 'start');
     }
-    for (const {x, anchor, run} of p.chunks) textRuns([run], x, y + run.size, anchor);
+    for (const chunk of p.chunks) {
+      const list = chunk.runs || [chunk.run];
+      if (list.length === 1 && !chunk.isScore) {
+        textRuns(list, chunk.x, y + list[0].size, chunk.anchor);
+        continue;
+      }
+      let cx = chunk.x;
+      let buf = [];
+      const flushBuf = () => {
+        if (!buf.length) return;
+        textRuns(buf, cx, y + buf[0].size, 'start');
+        for (const br of buf) {
+          const scale = br.shift ? 0.65 : 1;
+          for (const ch of br.text) cx += (/[\u0020-\u007E]/.test(ch) ? 0.5 : 1) * br.size * scale;
+        }
+        buf = [];
+      };
+      for (const r of list) {
+        if (r.font === '01SMN' && /^ +$/.test(r.text)) {
+          flushBuf();
+          cx += r.text.length * 0.5 * r.size;
+        } else if (r.font === '01SMN') {
+          flushBuf();
+          if (font) {
+            node(
+              'text',
+              {x: cx, y: y + 15, 'font-family': 'Preview01SMN', 'font-size': r.size, 'xml:space': 'preserve'},
+              svg
+            ).textContent = r.text;
+          } else {
+            unknown = drawNotes(r.text, cx, y, draw) || unknown;
+          }
+          cx += [...r.text].reduce((n, ch) => n + (widths[ch] ?? 1), 0) * r.size;
+        } else {
+          buf.push(r);
+        }
+      }
+      flushBuf();
+    }
     y += p.line + p.after;
   }
   return unknown;

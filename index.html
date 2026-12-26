@@ -10,6 +10,7 @@
   <meta name="description" content="從錄音、譜圖、PDF 到可編輯的 A4 詞譜。校對旋律、編配和弦，下載 Word、PDF、MP3 與 MIDI。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%235f7a6a'/%3E%3Ctext x='10' y='29' font-size='22' fill='%23ffffff' font-family='serif'%3E譜%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="auth-admin.css">
 </head>
 <body>
   <header class="top">
@@ -364,7 +365,7 @@
             <label>
               <span data-i18n="wordPresetLabel">版式</span>
               <select id="wordPreset">
-                <option value="lsm" data-i18n="wordPresetLsm">官方標語歌（A4、①②③、明體）</option>
+                <option value="lsm" data-i18n="wordPresetLsm">官方標語歌（A4、①②③、標楷體）</option>
                 <option value="classic" data-i18n="wordPresetClassic">我的原版式（A4、一、二、三、標楷體）</option>
               </select>
             </label>
@@ -385,7 +386,8 @@
             <label>
               <span data-i18n="wordLyricLayoutLabel">歌詞排法</span>
               <select id="wordLyricLayout">
-                <option value="inline" data-i18n="wordLyricInline">內文整句（標楷體 14 pt，預設）</option>
+                <option value="continuous" data-i18n="wordLyricContinuous">連續文字（標楷體 14 pt、0 文字框，預設）</option>
+                <option value="inline" data-i18n="wordLyricInline">內文整句（定位點對齊）</option>
                 <option value="boxes" data-i18n="wordLyricBoxes">逐字方塊（舊版）</option>
               </select>
             </label>
@@ -440,9 +442,10 @@
       <span data-i18n="footerLeft">譜間 · 讓靈感有譜可循。</span>
       <span id="offlineStatus" role="status" data-i18n="offlineDefault">在同一個瀏覽器接續詞譜草稿。</span>
     </footer>
-    <p class="site-version" data-i18n-html="siteVersionHtml">譜間簡譜工作室 v3.1.0（2026/12/15） · <a href="https://isaiah-hub.pages.dev/">網頁總覽</a></p>
+    <p class="site-version" data-i18n-html="siteVersionHtml">譜間簡譜工作室 v3.2.0（2026/12/26） · <a href="https://isaiah-hub.pages.dev/">網頁總覽</a></p>
   </main>
 
   <script type="module" src="app.js"></script>
+  <script type="module" src="auth-admin.js"></script>
 </body>
 </html>
